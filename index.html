@@ -1758,6 +1758,22 @@ async function genUniqueCode() {
   }
   return genCode() + genCode().slice(-2);
 }
+const HOME_ZONES = [
+  {
+    group: "المعسكر والشوارع",
+    items: ["المعسكر", "شارع النخيل", "شارع السلام", "شارع يافا", "شارع البيئة"]
+  },
+  {
+    group: "البلد",
+    prefix: "البلد — ",
+    items: ["دوار البركة", "دوار المدفع", "شارع المدارس", "أول شارع الحكر", "شارع البركة", "بالقرب من أبو صفر", "الشارع التجاري", "شارع العزايزة", "دوار أبو سمرة"]
+  },
+  {
+    group: "أخرى",
+    items: ["منطقة أخرى داخل دير البلح"]
+  }
+];
+const HOME_OUT = "خارج دير البلح";
 function genCode() {
   const A = "ACDEFGHJKLMNPQRTUVWXY3479";
   const n = 5;
@@ -1876,6 +1892,7 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
   const [uploadingRx, setUploadingRx] = useState(false);
   const [home, setHome] = useState(false);
   const [homeAddr, setHomeAddr] = useState("");
+  const [homeZone, setHomeZone] = useState("");
   const [loyalty, setLoyalty] = useState(null);
   const [redeem, setRedeem] = useState(false);
   const [checkingPts, setCheckingPts] = useState(false);
@@ -1944,6 +1961,14 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
       setErr("يوم الجمعة مغلق، الرجاء اختيار يوم آخر.");
       return;
     }
+    if (home && !homeZone) {
+      setErr("اختر منطقة السحب من المنزل.");
+      return;
+    }
+    if (home && homeZone === HOME_OUT) {
+      setErr("خدمة السحب المنزلي متاحة داخل دير البلح فقط (من المعسكر إلى البلد). يمكنك الحجز بدون سحب منزلي والحضور إلى المختبر.");
+      return;
+    }
     if (home && !homeAddr.trim()) {
       setErr("أدخل عنوان السحب من المنزل.");
       return;
@@ -1985,7 +2010,8 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
       date,
       time,
       homeCollection: home,
-      homeAddress: home ? homeAddr.trim() : "",
+      homeZone: home ? homeZone : "",
+      homeAddress: home ? homeZone + " — " + homeAddr.trim() : "",
       paymentMethod: pay,
       paymentLabel: payLabelOf(settings, pay),
       paymentInfo: payInfoOf(settings, pay),
@@ -2162,14 +2188,29 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
     /* @__PURE__ */ React.createElement("span", { className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl " + (home ? "bg-teal-600 text-white" : "bg-white text-teal-600 ring-1 ring-teal-200") }, /* @__PURE__ */ React.createElement(Home, { className: "h-5 w-5" })),
     /* @__PURE__ */ React.createElement("span", { className: "flex-1" }, /* @__PURE__ */ React.createElement("span", { className: "block text-sm font-bold text-slate-800" }, "السحب من المنزل"), /* @__PURE__ */ React.createElement("span", { className: "block text-xs font-semibold text-emerald-600" }, "خدمة مجانية 🎉")),
     /* @__PURE__ */ React.createElement("span", { className: "relative h-6 w-11 shrink-0 rounded-full transition " + (home ? "bg-teal-600" : "bg-slate-300") }, /* @__PURE__ */ React.createElement("span", { className: "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all " + (home ? "right-0.5" : "right-5") }))
-  ), home && /* @__PURE__ */ React.createElement(
-    "textarea",
-    {
-      value: homeAddr,
-      onChange: (e) => setHomeAddr(e.target.value),
-      placeholder: "عنوان السحب بالتفصيل (الحي، الشارع، أقرب معلم)...",
-      className: inputCls + " mt-3 h-20 resize-none bg-white"
-    }
+  ), /* @__PURE__ */ React.createElement("p", { className: "mt-2 rounded-lg bg-white/70 px-3 py-2 text-[12px] font-semibold leading-relaxed text-teal-800 ring-1 ring-teal-100" }, "📍 الخدمة متاحة داخل دير البلح فقط — من المعسكر إلى البلد."), home && /* @__PURE__ */ React.createElement(
+    "div",
+    { className: "mt-3 space-y-2" },
+    /* @__PURE__ */ React.createElement(
+      "select",
+      {
+        value: homeZone,
+        onChange: (e) => setHomeZone(e.target.value),
+        className: inputCls + " bg-white"
+      },
+      /* @__PURE__ */ React.createElement("option", { value: "" }, "اختر منطقتك..."),
+      HOME_ZONES.map((g) => /* @__PURE__ */ React.createElement("optgroup", { key: g.group, label: g.group }, g.items.map((it) => /* @__PURE__ */ React.createElement("option", { key: it, value: (g.prefix || "") + it }, it)))),
+      /* @__PURE__ */ React.createElement("optgroup", { label: "غير مشمول" }, /* @__PURE__ */ React.createElement("option", { value: HOME_OUT }, HOME_OUT))
+    ),
+    homeZone === HOME_OUT ? /* @__PURE__ */ React.createElement("p", { className: "rounded-lg bg-amber-50 px-3 py-2 text-[12px] font-semibold leading-relaxed text-amber-800 ring-1 ring-amber-200" }, "نعتذر، السحب المنزلي غير متاح خارج دير البلح حالياً. يسعدنا استقبالك في المختبر — دير البلح البلد، بجوار مسجد أبو سليم.") : /* @__PURE__ */ React.createElement(
+      "textarea",
+      {
+        value: homeAddr,
+        onChange: (e) => setHomeAddr(e.target.value),
+        placeholder: "تفاصيل العنوان (الشارع، أقرب معلم، رقم الطابق)...",
+        className: inputCls + " h-20 resize-none bg-white"
+      }
+    )
   )), /* @__PURE__ */ React.createElement(Field, { icon: CreditCard, label: "طريقة الدفع" }, /* @__PURE__ */ React.createElement("div", { className: "space-y-1.5" }, methods.map((m) => {
     const Icon = m.icon;
     const on = pay === m.id;
