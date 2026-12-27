@@ -13,6 +13,17 @@
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  navigator.serviceWorker.onmessage = function(e){
+    if(!e.data || e.data.type !== 'app-updated' || document.getElementById('upd')) return;
+    var show = function(){
+      var b = document.createElement('button');
+      b.id = 'upd'; b.type = 'button'; b.textContent = 'في تحديث جديد — اضغط هنا للتحديث';
+      b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:55;padding:14px;border:0;border-radius:14px;background:#0f172a;color:#fff;font:700 15px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.3)';
+      b.onclick = function(){ location.reload(); };
+      document.body.appendChild(b);
+    };
+    if(document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+  };
 }
 </script>
 <style>
@@ -779,6 +790,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       get:function(k){return db.collection("kv").doc(enc(k)).get().then(function(s){return s.exists?{key:k,value:s.data().value}:null;});},
       list:function(p){return db.collection("kv").where("key",">=",p).where("key","<",p+"\uf8ff").get().then(function(snap){return {keys:snap.docs.map(function(d){return d.data().key;})};});},
       listAll:function(p){return db.collection("kv").where("key",">=",p).where("key","<",p+"\uf8ff").get().then(function(snap){return {items:snap.docs.map(function(d){var x=d.data();return {key:x.key,value:x.value};})};});},
+      setFile:function(code,kind,v){return db.collection("kv").doc(enc("bookings:"+code+":"+kind)).set({key:"files:"+code+":"+kind,value:String(v)});},
+      getFile:function(code,kind){return db.collection("kv").doc(enc("bookings:"+code+":"+kind)).get().then(function(s){return s.exists?s.data().value:"";});},
       delete:function(k){return db.collection("kv").doc(enc(k)).delete().then(function(){return {key:k,deleted:true};});}
     };
     // ── دخول الموظفين بحساب المختبر الحقيقي ──
@@ -1034,6 +1047,8 @@ async function ssetVerify(key, value) {
     return false;
   }
 }
+const SEND_ERR = "لم يصل طلبك إلى المختبر — تأكد من الإنترنت واضغط مرة ثانية. بياناتك ما زالت محفوظة هنا.";
+const isOffline = () => typeof navigator !== "undefined" && navigator.onLine === false;
 const SAVE_ERR = "لم يتم الحفظ على السيرفر — تأكد من الاتصال بالإنترنت وأعد المحاولة.";
 const RESULT_CHUNK = 6e5;
 async function saveResultChunks(code, data) {
@@ -1104,6 +1119,30 @@ async function sget(key) {
   }
   return memStore[key] ? JSON.parse(memStore[key]) : null;
 }
+async function putBookingFile(code, kind, data) {
+  if (!data || !hasStorage || !window.storage.setFile) return false;
+  try {
+    await withTimeout(window.storage.setFile(code, kind, data), 3e4, "الرفع");
+    return true;
+  } catch (e) {
+    console.error("file save failed", e);
+    return false;
+  }
+}
+function readCache(name, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem("lab_" + name) || "null");
+    return Array.isArray(v) ? v : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+function writeCache(name, v) {
+  try {
+    localStorage.setItem("lab_" + name, JSON.stringify(v));
+  } catch (e) {
+  }
+}
 async function slist(prefix) {
   if (hasStorage && window.storage.listAll) {
     try {
@@ -1149,16 +1188,30 @@ const DEFAULT_SETTINGS = {
   theme: "teal"
 };
 async function notifyStaff(topic, title, message) {
-  const t = String(topic || "").trim();
-  if (!t) return;
-  try {
-    await fetch("https://ntfy.sh", {
-      method: "POST",
-      body: JSON.stringify({ topic: t, title, message, priority: 4, tags: ["bell"] })
-    });
-  } catch (e) {
-    console.error("notify failed", e);
+  let t = String(topic || "").trim();
+  if (!t) {
+    const saved = await sget("config:settings");
+    t = String(saved && saved.ntfyTopic || "").trim();
   }
+  if (!t) return { ok: false, msg: "اكتب اسم القناة أولاً." };
+  if (!/^[-_A-Za-z0-9]{1,64}$/.test(t)) return { ok: false, msg: "اسم القناة لازم يكون أحرف إنجليزية وأرقام وشرطات فقط، بدون مسافات." };
+  let msg = "";
+  for (let i = 0; i < 2; i++) {
+    try {
+      const res = await withTimeout(fetch("https://ntfy.sh", {
+        method: "POST",
+        keepalive: true,
+        body: JSON.stringify({ topic: t, title, message, priority: 4, tags: ["bell"] })
+      }), 12e3, "الإرسال");
+      if (res.ok) return { ok: true, msg: "" };
+      msg = res.status === 429 ? "تجاوزت حد الإرسال المجاني في ntfy — جرّب لاحقاً." : "سيرفر ntfy رفض الإشعار (رمز " + res.status + ").";
+      if (res.status < 500) break;
+    } catch (e) {
+      console.error("notify failed", e);
+      msg = "تعذّر الوصول إلى سيرفر ntfy — تأكد من الإنترنت أو جرّب شبكة ثانية.";
+    }
+  }
+  return { ok: false, msg };
 }
 const SettingsContext = createContext(DEFAULT_SETTINGS);
 const useSettings = () => useContext(SettingsContext);
@@ -1893,6 +1946,7 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
   const [home, setHome] = useState(false);
   const [homeAddr, setHomeAddr] = useState("");
   const [homeZone, setHomeZone] = useState("");
+  const codeRef = React.useRef("");
   const [loyalty, setLoyalty] = useState(null);
   const [redeem, setRedeem] = useState(false);
   const [checkingPts, setCheckingPts] = useState(false);
@@ -1973,8 +2027,14 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
       setErr("أدخل عنوان السحب من المنزل.");
       return;
     }
+    if (isOffline()) {
+      setErr(SEND_ERR);
+      return;
+    }
     setSaving(true);
-    const code = await genUniqueCode();
+    // نفس الرمز عند إعادة المحاولة حتى لا يتكرر الحجز
+    const code = codeRef.current || await genUniqueCode();
+    codeRef.current = code;
     let rec = loyalty;
     if (!rec) rec = await sget("points:" + phone.trim());
     const prevPoints = rec ? Number(rec.points || 0) : 0;
@@ -1995,6 +2055,8 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
       followUpDate = addDays(date, Number(soonest.repeatDays));
       followUpLabel = soonest.name;
     }
+    const rxData = prescription ? prescription.data : "";
+    const [receiptSep, rxSep] = await Promise.all([putBookingFile(code, "receipt", receipt), putBookingFile(code, "rx", rxData)]);
     const booking = {
       code,
       name: name.trim(),
@@ -2016,8 +2078,10 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
       paymentLabel: payLabelOf(settings, pay),
       paymentInfo: payInfoOf(settings, pay),
       paymentStatus: "unpaid",
-      receipt: receipt || "",
-      prescriptionFile: prescription ? prescription.data : "",
+      receipt: receiptSep ? "" : receipt || "",
+      receiptRef: receiptSep,
+      prescriptionFile: rxSep ? "" : rxData,
+      prescriptionRef: rxSep,
       prescriptionKind: prescription ? prescription.kind : "",
       prescriptionName: prescription ? prescription.name : "",
       followUpDate,
@@ -2026,7 +2090,12 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
       status: "booked",
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    await sset("bookings:" + code, booking);
+    if (!await sset("bookings:" + code, booking)) {
+      setSaving(false);
+      setErr(SEND_ERR);
+      return;
+    }
+    codeRef.current = "";
     notifyStaff(
       settings.ntfyTopic,
       "حجز جديد",
@@ -2044,7 +2113,7 @@ function BookingForm({ tests, offers, packages, initialOffer, initialPackage, in
     setResult(booking);
   };
   if (result) {
-    return /* @__PURE__ */ React.createElement("div", { className: "rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center" }, /* @__PURE__ */ React.createElement(CheckCircle2, { className: "mx-auto mb-3 h-12 w-12 text-emerald-600" }), /* @__PURE__ */ React.createElement("h3", { className: "text-lg font-bold text-emerald-800" }, "تم تأكيد الحجز!"), /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-emerald-700" }, "احفظ رقم الحجز للاستعلام عن نتيجتك:"), /* @__PURE__ */ React.createElement("div", { className: "my-4 rounded-xl bg-white py-3 text-2xl font-black tracking-wider text-teal-700" }, result.code), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-white p-4 text-right" }, /* @__PURE__ */ React.createElement(BookingTestsSummary, { booking: result }), (result.tests || []).some((t) => t.note) && /* @__PURE__ */ React.createElement("div", { className: "mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5" }, /* @__PURE__ */ React.createElement("p", { className: "mb-0.5 flex items-center gap-1 text-xs font-bold text-amber-700" }, /* @__PURE__ */ React.createElement(Info, { className: "h-3.5 w-3.5" }), " تنبيهات قبل الفحص"), /* @__PURE__ */ React.createElement("ul", { className: "list-disc pr-5 text-xs text-amber-700" }, result.tests.filter((t) => t.note).map((t) => /* @__PURE__ */ React.createElement("li", { key: t.id }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold" }, t.name, ":"), " ", t.note)))), /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-sm text-slate-500" }, fmtDate(result.date), " — الساعة ", result.time), result.homeCollection && /* @__PURE__ */ React.createElement("p", { className: "mt-2 flex items-start gap-2 rounded-lg bg-emerald-50 p-2.5 text-sm text-emerald-700" }, /* @__PURE__ */ React.createElement(Home, { className: "mt-0.5 h-4 w-4 shrink-0" }), /* @__PURE__ */ React.createElement("span", null, "سحب من المنزل (مجاناً) — ", result.homeAddress)), result.prescriptionFile && /* @__PURE__ */ React.createElement("p", { className: "mt-2 flex items-center gap-2 text-sm text-slate-600" }, /* @__PURE__ */ React.createElement(FileText, { className: "h-4 w-4 text-teal-600" }), " تم إرفاق روشتة الطبيب"), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex items-center gap-2 border-t border-slate-100 pt-2 text-sm text-slate-600" }, /* @__PURE__ */ React.createElement(CreditCard, { className: "h-4 w-4 text-teal-600" }), /* @__PURE__ */ React.createElement("span", null, "طريقة الدفع: ", result.paymentLabel)), result.paymentInfo && /* @__PURE__ */ React.createElement("p", { className: "mt-2 rounded-lg bg-teal-50 p-2.5 text-xs leading-relaxed text-teal-700" }, result.paymentInfo)), /* @__PURE__ */ React.createElement("div", { className: "mt-3 rounded-xl bg-amber-50 p-4 text-right ring-1 ring-amber-200" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 text-amber-700" }, /* @__PURE__ */ React.createElement(Star, { className: "h-4 w-4 fill-amber-400 text-amber-400" }), /* @__PURE__ */ React.createElement("span", { className: "text-sm font-bold" }, "نقاط الولاء")), result.redeemed && /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-emerald-700" }, "✓ سيتم استخدام ", REDEEM_THRESHOLD, " نقطة لخصم ", REDEEM_DISCOUNT, "% بعد تأكيد الدفع"), /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-slate-700" }, "ستحصل على ", /* @__PURE__ */ React.createElement("span", { className: "font-bold" }, result.pointsEarned), " نقطة من هذا الحجز"), /* @__PURE__ */ React.createElement("p", { className: "mt-1 flex items-center gap-1 text-xs font-semibold text-amber-600" }, /* @__PURE__ */ React.createElement(Info, { className: "h-3.5 w-3.5" }), " تُضاف النقاط إلى رصيدك بعد تأكيد عملية الدفع من المختبر.")), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { className: "rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center" }, /* @__PURE__ */ React.createElement(CheckCircle2, { className: "mx-auto mb-3 h-12 w-12 text-emerald-600" }), /* @__PURE__ */ React.createElement("h3", { className: "text-lg font-bold text-emerald-800" }, "تم تأكيد الحجز!"), /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-emerald-700" }, "احفظ رقم الحجز للاستعلام عن نتيجتك:"), /* @__PURE__ */ React.createElement("div", { className: "my-4 rounded-xl bg-white py-3 text-2xl font-black tracking-wider text-teal-700" }, result.code), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-white p-4 text-right" }, /* @__PURE__ */ React.createElement(BookingTestsSummary, { booking: result }), (result.tests || []).some((t) => t.note) && /* @__PURE__ */ React.createElement("div", { className: "mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5" }, /* @__PURE__ */ React.createElement("p", { className: "mb-0.5 flex items-center gap-1 text-xs font-bold text-amber-700" }, /* @__PURE__ */ React.createElement(Info, { className: "h-3.5 w-3.5" }), " تنبيهات قبل الفحص"), /* @__PURE__ */ React.createElement("ul", { className: "list-disc pr-5 text-xs text-amber-700" }, result.tests.filter((t) => t.note).map((t) => /* @__PURE__ */ React.createElement("li", { key: t.id }, /* @__PURE__ */ React.createElement("span", { className: "font-semibold" }, t.name, ":"), " ", t.note)))), /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-sm text-slate-500" }, fmtDate(result.date), " — الساعة ", result.time), result.homeCollection && /* @__PURE__ */ React.createElement("p", { className: "mt-2 flex items-start gap-2 rounded-lg bg-emerald-50 p-2.5 text-sm text-emerald-700" }, /* @__PURE__ */ React.createElement(Home, { className: "mt-0.5 h-4 w-4 shrink-0" }), /* @__PURE__ */ React.createElement("span", null, "سحب من المنزل (مجاناً) — ", result.homeAddress)), (result.prescriptionFile || result.prescriptionRef) && /* @__PURE__ */ React.createElement("p", { className: "mt-2 flex items-center gap-2 text-sm text-slate-600" }, /* @__PURE__ */ React.createElement(FileText, { className: "h-4 w-4 text-teal-600" }), " تم إرفاق روشتة الطبيب"), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex items-center gap-2 border-t border-slate-100 pt-2 text-sm text-slate-600" }, /* @__PURE__ */ React.createElement(CreditCard, { className: "h-4 w-4 text-teal-600" }), /* @__PURE__ */ React.createElement("span", null, "طريقة الدفع: ", result.paymentLabel)), result.paymentInfo && /* @__PURE__ */ React.createElement("p", { className: "mt-2 rounded-lg bg-teal-50 p-2.5 text-xs leading-relaxed text-teal-700" }, result.paymentInfo)), /* @__PURE__ */ React.createElement("div", { className: "mt-3 rounded-xl bg-amber-50 p-4 text-right ring-1 ring-amber-200" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 text-amber-700" }, /* @__PURE__ */ React.createElement(Star, { className: "h-4 w-4 fill-amber-400 text-amber-400" }), /* @__PURE__ */ React.createElement("span", { className: "text-sm font-bold" }, "نقاط الولاء")), result.redeemed && /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-emerald-700" }, "✓ سيتم استخدام ", REDEEM_THRESHOLD, " نقطة لخصم ", REDEEM_DISCOUNT, "% بعد تأكيد الدفع"), /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-slate-700" }, "ستحصل على ", /* @__PURE__ */ React.createElement("span", { className: "font-bold" }, result.pointsEarned), " نقطة من هذا الحجز"), /* @__PURE__ */ React.createElement("p", { className: "mt-1 flex items-center gap-1 text-xs font-semibold text-amber-600" }, /* @__PURE__ */ React.createElement(Info, { className: "h-3.5 w-3.5" }), " تُضاف النقاط إلى رصيدك بعد تأكيد عملية الدفع من المختبر.")), /* @__PURE__ */ React.createElement(
       "button",
       {
         onClick: () => downloadInvoicePDF(result, settings),
@@ -2381,11 +2450,21 @@ function ResultLookup() {
     setLoading(false);
   };
   const cancelBooking = async (b) => {
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { status: "cancelled" }));
+    setErr("");
+    const ok = !isOffline() && await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { status: "cancelled" }));
+    if (!ok) {
+      setErr("لم يتم حفظ التعديل — تأكد من الإنترنت وحاول مرة ثانية.");
+      return;
+    }
     await lookup();
   };
   const rescheduleBooking = async (b, ndate, ntime) => {
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { date: ndate, time: ntime }));
+    setErr("");
+    const ok = !isOffline() && await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { date: ndate, time: ntime }));
+    if (!ok) {
+      setErr("لم يتم حفظ التعديل — تأكد من الإنترنت وحاول مرة ثانية.");
+      return;
+    }
     await lookup();
   };
   return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Field, { icon: User, label: "رمز الحجز" }, /* @__PURE__ */ React.createElement("input", { className: inputCls, value: q, dir: "ltr", onChange: (e) => {
@@ -2406,19 +2485,33 @@ function InquiryForm() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [msg, setMsg] = useState("");
+  const [sendErr, setSendErr] = useState("");
+  const idRef = React.useRef("");
   const [sent, setSent] = useState(false);
   const [saving, setSaving] = useState(false);
   const submit = async () => {
     if (!name.trim() || !msg.trim()) return;
+    setSendErr("");
+    if (isOffline()) {
+      setSendErr(SEND_ERR);
+      return;
+    }
     setSaving(true);
-    const id = "INQ-" + Date.now();
-    await sset("inquiries:" + id, {
+    const id = idRef.current || "INQ-" + Date.now();
+    idRef.current = id;
+    const ok = await sset("inquiries:" + id, {
       id,
       name: name.trim(),
       phone: phone.trim(),
       message: msg.trim(),
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     });
+    if (!ok) {
+      setSaving(false);
+      setSendErr(SEND_ERR);
+      return;
+    }
+    idRef.current = "";
     notifyStaff(settings.ntfyTopic, "استفسار جديد", name.trim() + " — افتح التطبيق لقراءة الرسالة");
     setSaving(false);
     setSent(true);
@@ -2437,7 +2530,7 @@ function InquiryForm() {
       },
       "استفسار آخر"
     ));
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Field, { icon: User, label: "الاسم" }, /* @__PURE__ */ React.createElement("input", { className: inputCls, value: name, onChange: (e) => setName(e.target.value) })), /* @__PURE__ */ React.createElement(Field, { icon: Phone, label: "رقم الجوال (اختياري)" }, /* @__PURE__ */ React.createElement("input", { className: inputCls, value: phone, onChange: (e) => setPhone(e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement(Field, { icon: MessageCircle, label: "استفسارك" }, /* @__PURE__ */ React.createElement("textarea", { className: inputCls + " h-28 resize-none", value: msg, onChange: (e) => setMsg(e.target.value), placeholder: "اكتب سؤالك هنا..." })), /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement(Field, { icon: User, label: "الاسم" }, /* @__PURE__ */ React.createElement("input", { className: inputCls, value: name, onChange: (e) => setName(e.target.value) })), /* @__PURE__ */ React.createElement(Field, { icon: Phone, label: "رقم الجوال (اختياري)" }, /* @__PURE__ */ React.createElement("input", { className: inputCls, value: phone, onChange: (e) => setPhone(e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement(Field, { icon: MessageCircle, label: "استفسارك" }, /* @__PURE__ */ React.createElement("textarea", { className: inputCls + " h-28 resize-none", value: msg, onChange: (e) => setMsg(e.target.value), placeholder: "اكتب سؤالك هنا..." })), sendErr && /* @__PURE__ */ React.createElement("p", { className: "mb-3 rounded-lg bg-red-50 p-2.5 text-sm font-semibold text-red-600" }, sendErr), /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: submit,
@@ -2576,6 +2669,13 @@ function SettingsManager({ onSaved }) {
   const [err, setErr] = useState("");
   const [bioOn, setBioOn] = useState(() => !!(window.bioAuth && window.bioAuth.enrolled()));
   const [bioMsg, setBioMsg] = useState("");
+  const [ntfyMsg, setNtfyMsg] = useState(null);
+  const testNtfy = async () => {
+    setNtfyMsg({ busy: true, msg: "جارٍ الإرسال..." });
+    const t = (d.ntfyTopic || "").trim();
+    const res = t ? await notifyStaff(t, "تجربة", "الإشعارات تعمل بنجاح ✓") : { ok: false, msg: "اكتب اسم القناة أولاً." };
+    setNtfyMsg({ ok: res.ok, msg: res.ok ? "✓ التطبيق أرسل الإشعار ووصل إلى سيرفر ntfy. إذا لم يظهر على جوالك فالمشكلة في الاشتراك أو أذونات تطبيق ntfy." : res.msg });
+  };
   const bioSupported = !!(window.bioAuth && window.bioAuth.supported());
   const enrollBio = async () => {
     setBioMsg("");
@@ -2666,16 +2766,21 @@ function SettingsManager({ onSaved }) {
       dir: "ltr",
       value: d.ntfyTopic || "",
       onChange: (e) => set("ntfyTopic", e.target.value),
+      autoCapitalize: "none",
+      autoCorrect: "off",
+      spellCheck: false,
       placeholder: "alwateen-xxxxx"
     }),
     /* @__PURE__ */ React.createElement(
       "button",
       {
-        onClick: () => notifyStaff((d.ntfyTopic || "").trim(), "تجربة", "الإشعارات تعمل بنجاح ✓"),
+        onClick: testNtfy,
+        disabled: !!(ntfyMsg && ntfyMsg.busy),
         className: "mt-2 w-full rounded-lg bg-slate-200 py-2 text-sm font-bold text-slate-700"
       },
       "إرسال إشعار تجريبي"
     ),
+    ntfyMsg && /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-sm font-semibold " + (ntfyMsg.busy ? "text-slate-500" : ntfyMsg.ok ? "text-emerald-700" : "text-red-600") }, ntfyMsg.msg),
     /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-[11px] leading-relaxed text-slate-500" }, "نزّل تطبيق ntfy واشترك بنفس الاسم المكتوب هنا. اختر اسماً طويلاً وصعب التخمين — أي شخص يعرفه يستطيع قراءة إشعاراتك. لا تُرسل أسماء الفحوصات في الإشعار.")
   ), /* @__PURE__ */ React.createElement(
     "div",
@@ -2699,7 +2804,9 @@ function VisitsPanel() {
   const [sel, setSel] = React.useState(null);
   const SRC_LABEL = { instagram: "إنستغرام", whatsapp: "واتساب", facebook: "فيسبوك", google: "جوجل", telegram: "تلغرام", direct: "مباشر", other: "أخرى" };
   const DEV_LABEL = { mobile: "جوال", desktop: "كمبيوتر" };
+  const cacheRef = React.useRef(null);
   const loadStats = async () => {
+    if (document.hidden) return;
     setBusy(true);
     try {
       const pad = (n) => n < 10 ? "0" + n : "" + n;
@@ -2717,10 +2824,14 @@ function VisitsPanel() {
       let readErr = "";
       let items = [];
       try {
-        const r = await withTimeout(window.storage.listAll("visits:", true), 3e4, "القراءة");
-        items = r && r.items || [];
+        const today2 = "visits:" + days[days.length - 1] + ":";
+        const r = await withTimeout(window.storage.listAll(cacheRef.current ? today2 : "visits:", true), 3e4, "القراءة");
+        const got = r && r.items || [];
+        items = cacheRef.current ? cacheRef.current.filter((x) => String(x.key).indexOf(today2) !== 0).concat(got) : got;
+        cacheRef.current = items;
       } catch (e) {
         readErr = String(e && e.message || e);
+        items = cacheRef.current || [];
       }
       total = items.length;
       const inWindow = new Set(days);
@@ -2767,7 +2878,7 @@ function VisitsPanel() {
   };
   React.useEffect(() => {
     loadStats();
-    const id = setInterval(loadStats, 3e4);
+    const id = setInterval(loadStats, 6e4);
     return () => clearInterval(id);
   }, []);
   if (!data) return /* @__PURE__ */ React.createElement("p", { className: "py-10 text-center text-slate-400" }, "جارٍ تحميل الإحصائيات...");
@@ -2840,7 +2951,7 @@ function VisitsPanel() {
     ),
     detail(),
     /* @__PURE__ */ React.createElement("button", { onClick: loadStats, className: "w-full rounded-lg bg-slate-100 py-2 text-sm font-bold text-slate-600" }, busy ? "جارٍ التحديث..." : "تحديث الآن"),
-    /* @__PURE__ */ React.createElement("p", { className: "text-center text-[11px] text-slate-400" }, "يتحدّث تلقائياً كل ٣٠ ثانية — لا تُحفظ أي بيانات تعرّف الزائر"),
+    /* @__PURE__ */ React.createElement("p", { className: "text-center text-[11px] text-slate-400" }, "يتحدّث تلقائياً كل دقيقة — لا تُحفظ أي بيانات تعرّف الزائر"),
     /* @__PURE__ */ React.createElement("p", { className: "text-center text-[11px] text-slate-400" }, "إجمالي الزيارات المسجّلة: " + (data.total || 0) + (data.readErr ? " — خطأ قراءة: " + data.readErr : ""))
   );
 }
@@ -2859,34 +2970,115 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
   const [bStatus, setBStatus] = useState("all");
   const [bView, setBView] = useState("active");
   const [bToday, setBToday] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [slimMsg, setSlimMsg] = useState("");
+  const seqRef = React.useRef(0);
+  const lastLoad = React.useRef(0);
+  const queueRef = React.useRef({});
+  const payRef = React.useRef({});
   const load = useCallback(async () => {
-    setLoading(true);
-    const b = await slist("bookings:");
-    const i = await slist("inquiries:");
-    const c = await slist("points:");
+    setRefreshing(true);
+    const seq = seqRef.current;
+    const [b, i, c] = await Promise.all([slist("bookings:"), slist("inquiries:"), slist("points:")]);
     b.sort((x, y) => (y.createdAt || "").localeCompare(x.createdAt || ""));
     i.sort((x, y) => (y.createdAt || "").localeCompare(x.createdAt || ""));
     c.sort((x, y) => Number(y.points || 0) - Number(x.points || 0));
-    setBookings(b);
+    if (seq === seqRef.current) {
+      setBookings(b);
+      setCustomers(c);
+    }
     setInquiries(i);
-    setCustomers(c);
+    lastLoad.current = Date.now();
     setLoading(false);
+    setRefreshing(false);
   }, []);
   useEffect(() => {
     load();
+    const onShow = () => {
+      if (!document.hidden && Date.now() - lastLoad.current > 3e5) load();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
   }, [load]);
-  const setStatus = async (b, statusId) => {
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { status: statusId }));
-    load();
+  const showLocal = (code, changes) => {
+    seqRef.current++;
+    setBookings((prev) => prev.map((x) => x.code === code ? { ...x, ...changes } : x));
   };
-  const cancelBooking = async (b) => {
+  // التغيير يظهر فوراً، والحفظ يتم في الخلفية على آخر نسخة من الحجز
+  const patchBooking = (b, changes) => {
+    setResultErr("");
+    showLocal(b.code, changes);
+    const run = async () => {
+      let base = b;
+      try {
+        const r = await withTimeout(window.storage.get("bookings:" + b.code, true), 15e3, "القراءة");
+        if (r) base = JSON.parse(r.value);
+      } catch (e) {
+      }
+      const ok = await sset("bookings:" + b.code, { ...base, ...changes });
+      if (!ok) {
+        const back = {};
+        Object.keys(changes).forEach((k) => {
+          back[k] = b[k];
+        });
+        showLocal(b.code, back);
+        setResultErr(b.code + ": " + SAVE_ERR);
+      } else seqRef.current++;
+      return ok;
+    };
+    const p = (queueRef.current[b.code] || Promise.resolve()).then(run, run);
+    queueRef.current[b.code] = p;
+    return p;
+  };
+  const setStatus = (b, statusId) => patchBooking(b, { status: statusId });
+  const cancelBooking = (b) => {
     if (!window.confirm("إلغاء الطلب " + b.code + "؟ رح ينتقل لتبويب «ملغية» وبتقدر ترجع عنه في أي وقت.")) return;
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { status: "cancelled", prevStatus: normStatus(b.status) || "booked" }));
-    load();
+    patchBooking(b, { status: "cancelled", prevStatus: normStatus(b.status) || "booked" });
   };
-  const unCancelBooking = async (b) => {
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { status: b.prevStatus || "booked", prevStatus: "" }));
-    load();
+  const unCancelBooking = (b) => patchBooking(b, { status: b.prevStatus || "booked", prevStatus: "" });
+  const heavy = bookings.filter((b) => b.receipt || b.prescriptionFile);
+  const slimOld = async () => {
+    let done = 0;
+    try {
+      for (const h of heavy) {
+        setSlimMsg("جارٍ النقل " + (done + 1) + " من " + heavy.length + "...");
+        const r = await withTimeout(window.storage.get("bookings:" + h.code, true), 2e4, "القراءة");
+        const cur = r && JSON.parse(r.value);
+        if (cur) {
+          const ch = {};
+          for (const [field, ref, kind] of [["receipt", "receiptRef", "receipt"], ["prescriptionFile", "prescriptionRef", "rx"]]) {
+            if (!cur[field]) continue;
+            if (!await putBookingFile(h.code, kind, cur[field])) throw new Error("save");
+            if (await withTimeout(window.storage.getFile(h.code, kind), 3e4, "القراءة") !== cur[field]) throw new Error("verify");
+            ch[field] = "";
+            ch[ref] = true;
+          }
+          if (Object.keys(ch).length && !await patchBooking(h, ch)) throw new Error("save");
+        }
+        done++;
+      }
+      setSlimMsg("✓ تم — صفحة الحجوزات صارت أخف");
+    } catch (e) {
+      setSlimMsg("توقّف النقل بعد " + done + " حجز ولم يُفقد أي شيء. اضغط مرة ثانية للإكمال.");
+    }
+  };
+  const openAttach = async (b, kind) => {
+    const isRx = kind === "rx";
+    const key = b.code + ":" + kind;
+    let data = isRx ? b.prescriptionFile : b.receipt;
+    setFileReady(null);
+    setResultErr("");
+    if (!data) {
+      setFileBusy(key);
+      try {
+        data = await withTimeout(window.storage.getFile(b.code, kind), 3e4, "القراءة");
+      } catch (e) {
+      }
+      setFileBusy("");
+    }
+    if (!data) setResultErr(b.code + ": تعذّر جلب الملف، حاول مرة أخرى.");
+    else if (data.indexOf("data:image") === 0) setViewer(data);
+    else setFileReady({ code: key, data, name: b.prescriptionName || "prescription.pdf" });
   };
   const uploadResult = async (b, file) => {
     if (!file) return;
@@ -2897,7 +3089,7 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
       await deleteResultChunks(b.code, b.resultChunks);
       const n = await saveResultChunks(b.code, r.data);
       if (!n) throw new Error("upload_failed");
-      const okRec = await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), {
+      const okRec = await patchBooking(b, {
         resultFile: "",
         resultKind: r.kind,
         resultName: r.name,
@@ -2905,9 +3097,8 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
         resultChunks: n,
         status: "ready"
         // رفع النتيجة يعني أنها جاهزة
-      }));
+      });
       if (!okRec) throw new Error("upload_failed");
-      await load();
     } catch (e) {
       setResultErr(
         e && e.message === "too_big" ? `${b.code}: حجم الملف كبير (الحد ~2.5MB). اضغط الـPDF أو ارفعه كصورة.` : `${b.code}: تعذّر رفع الملف، حاول مرة أخرى.`
@@ -2916,9 +3107,8 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
     setResultUploading(null);
   };
   const removeResult = async (b) => {
-    await deleteResultChunks(b.code, b.resultChunks);
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { resultFile: "", resultKind: "", resultName: "", hasResult: false, resultChunks: 0 }));
-    load();
+    const ok = await patchBooking(b, { resultFile: "", resultKind: "", resultName: "", hasResult: false, resultChunks: 0 });
+    if (ok) await deleteResultChunks(b.code, b.resultChunks);
   };
   const [fileReady, setFileReady] = useState(null);
   const [fileBusy, setFileBusy] = useState("");
@@ -2935,33 +3125,36 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
     setFileReady({ code: b.code, data, name: b.resultName || "result" });
   };
   const markReminded = async (b) => {
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), { reminded: true }));
-    load();
+    await patchBooking(b, { reminded: true });
   };
   const togglePaid = async (b) => {
+    if (payRef.current[b.code]) return;
+    payRef.current[b.code] = true;
     const confirming = b.paymentStatus !== "paid";
-    const rec = await sget("points:" + b.phone);
-    let pts = rec ? Number(rec.points || 0) : 0;
-    let awarded = b.pointsAwarded;
-    if (confirming && !b.pointsAwarded) {
-      pts = pts - (b.redeemed ? REDEEM_THRESHOLD : 0) + Number(b.pointsEarned || 0);
-      awarded = true;
-    } else if (!confirming && b.pointsAwarded) {
-      pts = pts + (b.redeemed ? REDEEM_THRESHOLD : 0) - Number(b.pointsEarned || 0);
-      awarded = false;
+    setResultErr("");
+    showLocal(b.code, { paymentStatus: confirming ? "paid" : "unpaid" });
+    try {
+      const pr = await withTimeout(window.storage.get("points:" + b.phone, true), 2e4, "القراءة");
+      const rec = pr ? JSON.parse(pr.value) : null;
+      let pts = rec ? Number(rec.points || 0) : 0;
+      let awarded = !!b.pointsAwarded;
+      if (confirming && !awarded) {
+        pts = pts - (b.redeemed ? REDEEM_THRESHOLD : 0) + Number(b.pointsEarned || 0);
+        awarded = true;
+      } else if (!confirming && awarded) {
+        pts = pts + (b.redeemed ? REDEEM_THRESHOLD : 0) - Number(b.pointsEarned || 0);
+        awarded = false;
+      }
+      if (pts < 0) pts = 0;
+      const cust = { phone: b.phone, name: b.name, points: pts, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      if (!await sset("points:" + b.phone, cust)) throw new Error("save");
+      setCustomers((prev) => [...prev.filter((x) => x.phone !== b.phone), cust].sort((x, y) => Number(y.points || 0) - Number(x.points || 0)));
+      await patchBooking(b, { paymentStatus: confirming ? "paid" : "unpaid", pointsAwarded: awarded });
+    } catch (e) {
+      showLocal(b.code, { paymentStatus: b.paymentStatus });
+      setResultErr(b.code + ": " + SAVE_ERR);
     }
-    if (pts < 0) pts = 0;
-    await sset("points:" + b.phone, {
-      phone: b.phone,
-      name: b.name,
-      points: pts,
-      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
-    });
-    await sset("bookings:" + b.code, __spreadProps(__spreadValues({}, b), {
-      paymentStatus: confirming ? "paid" : "unpaid",
-      pointsAwarded: awarded
-    }));
-    load();
+    payRef.current[b.code] = false;
   };
   const dueReminders = bookings.filter((b) => b.status !== "cancelled" && b.followUpDate && !b.reminded && b.followUpDate <= todayISO()).sort((a, b) => (a.followUpDate || "").localeCompare(b.followUpDate || ""));
   const filteredBookings = bookings.filter((b) => {
@@ -3020,7 +3213,7 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
     /* @__PURE__ */ React.createElement(ShieldCheck, { className: "h-3.5 w-3.5" }),
     " ",
     isManager ? "مدير — وصول شامل" : "دكتور — وصول طبي"
-  )), /* @__PURE__ */ React.createElement("div", { className: "mb-4 flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 overflow-x-auto" }, tabBtn("bookings", `الحجوزات (${bookings.length})`), isManager && tabBtn("inquiries", `الاستفسارات (${inquiries.length})`), tabBtn("reminders", `تذكيرات (${dueReminders.length})`), isManager && tabBtn("customers", `العملاء (${customers.length})`), isManager && tabBtn("tests", "الفحوصات"), isManager && tabBtn("offers", "العروض"), isManager && tabBtn("packages", "الباقات"), isManager && tabBtn("stats", "الزيارات"), isManager && tabBtn("settings", "الإعدادات")), /* @__PURE__ */ React.createElement("div", { className: "flex shrink-0 gap-2" }, tab !== "tests" && tab !== "settings" && tab !== "offers" && tab !== "packages" && tab !== "stats" && /* @__PURE__ */ React.createElement("button", { onClick: load, className: "rounded-lg bg-slate-100 p-2 text-slate-600 hover:bg-slate-200", title: "تحديث" }, /* @__PURE__ */ React.createElement(RefreshCw, { className: "w-4 h-4" })), /* @__PURE__ */ React.createElement("button", { onClick: onLogout, className: "rounded-lg bg-slate-100 p-2 text-slate-600 hover:bg-slate-200", title: "خروج" }, /* @__PURE__ */ React.createElement(LogOut, { className: "w-4 h-4" })))), tab === "settings" ? /* @__PURE__ */ React.createElement(SettingsManager, { onSaved: onSettingsSaved }) : tab === "tests" ? /* @__PURE__ */ React.createElement(TestsManager, { tests, onSaved: onTestsSaved }) : tab === "offers" ? /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved }) : tab === "packages" ? /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved }) : loading ? /* @__PURE__ */ React.createElement("p", { className: "py-10 text-center text-slate-400" }, "جارٍ التحميل...") : tab === "bookings" ? bookings.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "لا توجد حجوزات بعد" }) : /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-1.5" }, [
+  )), /* @__PURE__ */ React.createElement("div", { className: "mb-4 flex items-center justify-between gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-2 overflow-x-auto" }, tabBtn("bookings", `الحجوزات (${bookings.length})`), isManager && tabBtn("inquiries", `الاستفسارات (${inquiries.length})`), tabBtn("reminders", `تذكيرات (${dueReminders.length})`), isManager && tabBtn("customers", `العملاء (${customers.length})`), isManager && tabBtn("tests", "الفحوصات"), isManager && tabBtn("offers", "العروض"), isManager && tabBtn("packages", "الباقات"), isManager && tabBtn("stats", "الزيارات"), isManager && tabBtn("settings", "الإعدادات")), /* @__PURE__ */ React.createElement("div", { className: "flex shrink-0 gap-2" }, tab !== "tests" && tab !== "settings" && tab !== "offers" && tab !== "packages" && tab !== "stats" && /* @__PURE__ */ React.createElement("button", { onClick: load, className: "rounded-lg bg-slate-100 p-2 text-slate-600 hover:bg-slate-200", title: "تحديث" }, /* @__PURE__ */ React.createElement(RefreshCw, { className: "w-4 h-4", style: refreshing ? { animation: "spin .9s linear infinite" } : void 0 })), /* @__PURE__ */ React.createElement("button", { onClick: onLogout, className: "rounded-lg bg-slate-100 p-2 text-slate-600 hover:bg-slate-200", title: "خروج" }, /* @__PURE__ */ React.createElement(LogOut, { className: "w-4 h-4" })))), tab === "settings" ? /* @__PURE__ */ React.createElement(SettingsManager, { onSaved: onSettingsSaved }) : tab === "tests" ? /* @__PURE__ */ React.createElement(TestsManager, { tests, onSaved: onTestsSaved }) : tab === "offers" ? /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved }) : tab === "packages" ? /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved }) : loading ? /* @__PURE__ */ React.createElement("p", { className: "py-10 text-center text-slate-400" }, "جارٍ التحميل...") : tab === "bookings" ? bookings.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "لا توجد حجوزات بعد" }) : /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex gap-1.5" }, [
     { id: "active", label: "نشطة" },
     { id: "ready", label: "جاهزة" },
     { id: "cancelled", label: "ملغية" }
@@ -3071,35 +3264,25 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onTestsSaved, onO
     " تصدير Excel (CSV) — ",
     filteredBookings.length,
     " حجز"
-  )), resultErr && /* @__PURE__ */ React.createElement("p", { className: "rounded-lg bg-red-50 p-2.5 text-sm font-semibold text-red-600" }, resultErr), filteredBookings.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "لا نتائج مطابقة للفلتر" }) : filteredBookings.map((b) => /* @__PURE__ */ React.createElement("div", { key: b.code, className: "rounded-xl border border-slate-100 bg-white p-4" }, /* @__PURE__ */ React.createElement("div", { className: "mb-2 flex items-center justify-between" }, /* @__PURE__ */ React.createElement("span", { className: "font-black text-teal-700" }, b.code), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, isManager && /* @__PURE__ */ React.createElement(PaymentBadge, { status: b.paymentStatus }), /* @__PURE__ */ React.createElement(StatusBadge, { status: b.status }))), /* @__PURE__ */ React.createElement("p", { className: "mb-1 text-sm font-semibold text-slate-800" }, b.name, " — ", b.phone), /* @__PURE__ */ React.createElement(BookingTestsSummary, { booking: b }), /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-slate-500" }, fmtDate(b.date), " — ", b.time), isManager && b.paymentLabel && /* @__PURE__ */ React.createElement("p", { className: "mt-1 flex items-center gap-1.5 text-sm text-slate-500" }, /* @__PURE__ */ React.createElement(CreditCard, { className: "h-3.5 w-3.5" }), " ", b.paymentLabel), b.homeCollection && /* @__PURE__ */ React.createElement("p", { className: "mt-1 flex items-start gap-1.5 rounded-lg bg-emerald-50 p-2 text-sm font-semibold text-emerald-700" }, /* @__PURE__ */ React.createElement(Home, { className: "mt-0.5 h-3.5 w-3.5 shrink-0" }), " سحب منزلي — ", b.homeAddress), isManager && (b.receipt ? /* @__PURE__ */ React.createElement(
+  )), isManager && (heavy.length > 0 || slimMsg) && /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200" }, /* @__PURE__ */ React.createElement("p", { className: "text-xs leading-relaxed text-amber-700" }, slimMsg || heavy.length + " حجز قديم فيه صور محفوظة جوّا الحجز، وهي اللي بتبطّئ فتح الصفحة. انقلها مرة واحدة وبتضل تقدر تفتحها."), heavy.length > 0 && !slimMsg.startsWith("جارٍ") && /* @__PURE__ */ React.createElement("button", { onClick: slimOld, className: "lab-press mt-2 w-full rounded-lg bg-teal-600 py-2 text-sm font-bold text-white" }, "تسريع الصفحة")), resultErr && /* @__PURE__ */ React.createElement("p", { style: { position: "sticky", top: 8, zIndex: 20 }, className: "rounded-lg bg-red-50 p-2.5 text-sm font-semibold text-red-600" }, resultErr), filteredBookings.length === 0 ? /* @__PURE__ */ React.createElement(EmptyState, { text: "لا نتائج مطابقة للفلتر" }) : filteredBookings.map((b) => /* @__PURE__ */ React.createElement("div", { key: b.code, style: { contentVisibility: "auto", containIntrinsicSize: "auto 480px" }, className: "rounded-xl border border-slate-100 bg-white p-4" }, /* @__PURE__ */ React.createElement("div", { className: "mb-2 flex items-center justify-between" }, /* @__PURE__ */ React.createElement("span", { className: "font-black text-teal-700" }, b.code), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1.5" }, isManager && /* @__PURE__ */ React.createElement(PaymentBadge, { status: b.paymentStatus }), /* @__PURE__ */ React.createElement(StatusBadge, { status: b.status }))), /* @__PURE__ */ React.createElement("p", { className: "mb-1 text-sm font-semibold text-slate-800" }, b.name, " — ", b.phone), /* @__PURE__ */ React.createElement(BookingTestsSummary, { booking: b }), /* @__PURE__ */ React.createElement("p", { className: "mt-1 text-sm text-slate-500" }, fmtDate(b.date), " — ", b.time), isManager && b.paymentLabel && /* @__PURE__ */ React.createElement("p", { className: "mt-1 flex items-center gap-1.5 text-sm text-slate-500" }, /* @__PURE__ */ React.createElement(CreditCard, { className: "h-3.5 w-3.5" }), " ", b.paymentLabel), b.homeCollection && /* @__PURE__ */ React.createElement("p", { className: "mt-1 flex items-start gap-1.5 rounded-lg bg-emerald-50 p-2 text-sm font-semibold text-emerald-700" }, /* @__PURE__ */ React.createElement(Home, { className: "mt-0.5 h-3.5 w-3.5 shrink-0" }), " سحب منزلي — ", b.homeAddress), isManager && (b.receipt || b.receiptRef ? /* @__PURE__ */ React.createElement(
     "button",
     {
       type: "button",
-      onClick: () => setViewer(b.receipt),
+      onClick: () => openAttach(b, "receipt"),
       className: "mt-2 flex items-center gap-2 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200"
     },
-    /* @__PURE__ */ React.createElement("img", { src: b.receipt, alt: "إشعار الدفع", className: "h-12 w-12 rounded object-cover" }),
-    /* @__PURE__ */ React.createElement("span", { className: "text-sm font-semibold text-teal-600" }, "عرض إشعار الدفع")
-  ) : /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-xs text-slate-400" }, "لم يُرفق إشعار دفع")), b.prescriptionFile && (b.prescriptionKind === "image" ? /* @__PURE__ */ React.createElement(
+    /* @__PURE__ */ React.createElement(FileText, { className: "h-5 w-5 text-teal-600" }),
+    /* @__PURE__ */ React.createElement("span", { className: "text-sm font-semibold text-teal-600" }, fileBusy === b.code + ":receipt" ? "جارٍ الجلب..." : "عرض إشعار الدفع")
+  ) : /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-xs text-slate-400" }, "لم يُرفق إشعار دفع")), (b.prescriptionFile || b.prescriptionRef) && /* @__PURE__ */ React.createElement(
     "button",
     {
       type: "button",
-      onClick: () => setViewer(b.prescriptionFile),
-      className: "mt-2 flex w-full items-center gap-2 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200"
-    },
-    /* @__PURE__ */ React.createElement("img", { src: b.prescriptionFile, alt: "روشتة", className: "h-12 w-12 rounded object-cover" }),
-    /* @__PURE__ */ React.createElement("span", { className: "text-sm font-semibold text-teal-600" }, "عرض روشتة الطبيب")
-  ) : /* @__PURE__ */ React.createElement(
-    "a",
-    {
-      href: b.prescriptionFile,
-      target: "_blank",
-      rel: "noreferrer",
+      onClick: () => openAttach(b, "rx"),
       className: "mt-2 flex w-full items-center gap-2 rounded-lg bg-slate-50 p-2 ring-1 ring-slate-200"
     },
     /* @__PURE__ */ React.createElement(FileText, { className: "h-5 w-5 text-teal-600" }),
-    /* @__PURE__ */ React.createElement("span", { className: "text-sm font-semibold text-teal-600" }, "عرض روشتة الطبيب (PDF)")
-  )), isManager && /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-xs font-semibold text-slate-500" }, b.pointsAwarded ? `✓ تمت إضافة ${b.pointsEarned} نقطة` : `${b.pointsEarned} نقطة بانتظار تأكيد الدفع`), isManager && /* @__PURE__ */ React.createElement(
+    /* @__PURE__ */ React.createElement("span", { className: "text-sm font-semibold text-teal-600" }, fileBusy === b.code + ":rx" ? "جارٍ الجلب..." : "عرض روشتة الطبيب")
+  ), fileReady && fileReady.code === b.code + ":rx" && /* @__PURE__ */ React.createElement("button", { onClick: () => openDataFile(fileReady.data, fileReady.name, false), className: "mt-2 w-full rounded-lg bg-teal-600 py-2 text-sm font-bold text-white" }, "فتح ملف الروشتة"), isManager && /* @__PURE__ */ React.createElement("p", { className: "mt-2 text-xs font-semibold text-slate-500" }, b.pointsAwarded ? `✓ تمت إضافة ${b.pointsEarned} نقطة` : `${b.pointsEarned} نقطة بانتظار تأكيد الدفع`), isManager && /* @__PURE__ */ React.createElement(
     "button",
     {
       onClick: () => togglePaid(b),
@@ -3313,9 +3496,9 @@ function App() {
   const [pTab, setPTab] = useState("book");
   const [staffAuthed, setStaffAuthed] = useState(false);
   const [staffRole, setStaffRole] = useState(null);
-  const [tests, setTests] = useState(DEFAULT_TESTS);
-  const [offers, setOffers] = useState(DEFAULT_OFFERS);
-  const [packages, setPackages] = useState(DEFAULT_PACKAGES);
+  const [tests, setTests] = useState(() => readCache("tests", DEFAULT_TESTS));
+  const [offers, setOffers] = useState(() => readCache("offers", DEFAULT_OFFERS));
+  const [packages, setPackages] = useState(() => readCache("packages", DEFAULT_PACKAGES));
   const [pendingOffer, setPendingOffer] = useState(null);
   const [pendingPackage, setPendingPackage] = useState(null);
   const [cart, setCart] = useState([]);
@@ -3332,9 +3515,8 @@ function App() {
     loadSettings();
   }, [loadSettings]);
   const loadTests = useCallback(async () => {
-    const saved = await sget("config:tests");
+    const [saved, ver] = await Promise.all([sget("config:tests"), sget("config:catalogVersion")]);
     if (saved && Array.isArray(saved) && saved.length) {
-      const ver = await sget("config:catalogVersion");
       const savedById = Object.fromEntries(saved.map((t) => [t.id, t]));
       if (!ver || Number(ver) < CATALOG_VERSION) {
         const defIds = new Set(DEFAULT_TESTS.map((d) => d.id));
@@ -3373,9 +3555,6 @@ function App() {
     },
     [loadTests]
   );
-  useEffect(() => {
-    loadTests();
-  }, [loadTests]);
   const loadOffers = useCallback(async () => {
     const saved = await sget("config:offers");
     if (saved && Array.isArray(saved)) setOffers(saved);
@@ -3383,9 +3562,6 @@ function App() {
   const handleOffersSaved = useCallback((newOffers) => {
     setOffers(Array.isArray(newOffers) ? newOffers : []);
   }, []);
-  useEffect(() => {
-    loadOffers();
-  }, [loadOffers]);
   const loadPackages = useCallback(async () => {
     const saved = await sget("config:packages");
     if (saved && Array.isArray(saved)) setPackages(saved);
@@ -3394,10 +3570,18 @@ function App() {
     setPackages(Array.isArray(newPacks) ? newPacks : []);
   }, []);
   useEffect(() => {
-    loadPackages();
-  }, [loadPackages]);
+    if (tests !== DEFAULT_TESTS) writeCache("tests", tests);
+  }, [tests]);
   useEffect(() => {
-    if (mode === "patient") {
+    if (offers !== DEFAULT_OFFERS) writeCache("offers", offers);
+  }, [offers]);
+  useEffect(() => {
+    if (packages !== DEFAULT_PACKAGES) writeCache("packages", packages);
+  }, [packages]);
+  const cfgAt = React.useRef(0);
+  useEffect(() => {
+    if (mode === "patient" && Date.now() - cfgAt.current > 12e4) {
+      cfgAt.current = Date.now();
       loadTests();
       loadOffers();
       loadPackages();
@@ -3469,8 +3653,6 @@ function App() {
         }
         .lab-grad {
           background: linear-gradient(120deg, var(--c-700), var(--c-500), var(--c-600), var(--c-400));
-          background-size: 300% 300%;
-          animation: labGradient 9s ease infinite;
         }
         .lab-float { animation: labFloat 4s ease-in-out infinite; }
         .lab-ring { animation: labRing 2.4s ease-out infinite; }
@@ -3482,7 +3664,6 @@ function App() {
         .lab-d1 { animation-delay: 0.1s; }
         .lab-d2 { animation-delay: 0.25s; }
         .lab-d3 { animation-delay: 0.4s; }
-        .lab-blob { animation: labBlob 7s ease-in-out infinite; }
         .lab-press { transition: transform 0.12s ease; }
         .lab-press:active { transform: scale(0.96); }
 
