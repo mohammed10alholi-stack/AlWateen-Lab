@@ -1195,23 +1195,28 @@ async function notifyStaff(topic, title, message) {
   }
   if (!t) return { ok: false, msg: "اكتب اسم القناة أولاً." };
   if (!/^[-_A-Za-z0-9]{1,64}$/.test(t)) return { ok: false, msg: "اسم القناة لازم يكون أحرف إنجليزية وأرقام وشرطات فقط، بدون مسافات." };
-  let msg = "";
-  for (let i = 0; i < 2; i++) {
+  const body = JSON.stringify({ topic: t, title, message, priority: 4, tags: ["bell"] });
+  const direct = "https://ntfy.sh/" + t + "?title=" + encodeURIComponent(title) + "&priority=4&tags=bell";
+  // عدة طرق للإرسال: إذا منع المتصفح طريقة ننتقل للتي بعدها
+  const ways = [
+    () => fetch("https://ntfy.sh/", { method: "POST", body, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }),
+    () => fetch(direct, { method: "POST", body: message, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }),
+    () => fetch(direct + "&message=" + encodeURIComponent(message), { method: "POST", mode: "no-cors", keepalive: true, credentials: "omit" })
+  ];
+  const why = [];
+  for (let i = 0; i < ways.length; i++) {
     try {
-      const res = await withTimeout(fetch("https://ntfy.sh", {
-        method: "POST",
-        keepalive: true,
-        body: JSON.stringify({ topic: t, title, message, priority: 4, tags: ["bell"] })
-      }), 12e3, "الإرسال");
+      const res = await withTimeout(ways[i](), 12e3, "الإرسال");
       if (res.ok) return { ok: true, msg: "" };
-      msg = res.status === 429 ? "تجاوزت حد الإرسال المجاني في ntfy — جرّب لاحقاً." : "سيرفر ntfy رفض الإشعار (رمز " + res.status + ").";
-      if (res.status < 500) break;
+      if (res.type === "opaque") return { ok: true, unsure: true, msg: "" };
+      if (res.status === 429) return { ok: false, msg: "تجاوزت حد الإرسال المجاني في ntfy — جرّب لاحقاً." };
+      why.push(i + 1 + ": رمز " + res.status);
     } catch (e) {
       console.error("notify failed", e);
-      msg = "تعذّر الوصول إلى سيرفر ntfy — تأكد من الإنترنت أو جرّب شبكة ثانية.";
+      why.push(i + 1 + ": " + String(e && e.message || e));
     }
   }
-  return { ok: false, msg };
+  return { ok: false, msg: "لم يُرسل الإشعار. صوّر هذه الرسالة وابعتها: " + why.join(" | ") };
 }
 const SettingsContext = createContext(DEFAULT_SETTINGS);
 const useSettings = () => useContext(SettingsContext);
@@ -2674,7 +2679,7 @@ function SettingsManager({ onSaved }) {
     setNtfyMsg({ busy: true, msg: "جارٍ الإرسال..." });
     const t = (d.ntfyTopic || "").trim();
     const res = t ? await notifyStaff(t, "تجربة", "الإشعارات تعمل بنجاح ✓") : { ok: false, msg: "اكتب اسم القناة أولاً." };
-    setNtfyMsg({ ok: res.ok, msg: res.ok ? "✓ التطبيق أرسل الإشعار ووصل إلى سيرفر ntfy. إذا لم يظهر على جوالك فالمشكلة في الاشتراك أو أذونات تطبيق ntfy." : res.msg });
+    setNtfyMsg({ ok: res.ok, msg: res.unsure ? "✓ أُرسل الإشعار بالطريقة البديلة. تأكد أنه ظهر في تطبيق ntfy." : res.ok ? "✓ التطبيق أرسل الإشعار ووصل إلى سيرفر ntfy. إذا لم يظهر على جوالك فالمشكلة في الاشتراك أو أذونات تطبيق ntfy." : res.msg });
   };
   const bioSupported = !!(window.bioAuth && window.bioAuth.supported());
   const enrollBio = async () => {
