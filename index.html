@@ -1986,12 +1986,23 @@ function SettingsManager({ onSaved }) {
       palpay: d.palpay.trim(),
       jawwalpay: d.jawwalpay.trim(),
       bank: d.bank.trim(),
-      managerPin: d.managerPin.trim() || "1234",
-      doctorPin: d.doctorPin.trim() || "1111",
       ntfyTopic: (d.ntfyTopic || "").trim(),
       theme: d.theme,
       look: d.look
     };
+    let cur;
+    try {
+      cur = await readCfg("config:settings");
+    } catch (e) {
+      setSaving(false);
+      setErr(SAVE_ERR);
+      return;
+    }
+    if (cur && cur.ntfyTopic && !next.ntfyTopic && !window.confirm("اسم قناة الإشعارات فاضي، وهيك بتوقف الإشعارات عن جوالك. تحفظ على أي حال؟")) {
+      setSaving(false);
+      return;
+    }
+    Object.assign(next, { ...cur || {}, ...next });
     const ok = await ssetVerify("config:settings", next);
     setSaving(false);
     if (!ok) {
@@ -2014,7 +2025,7 @@ function SettingsManager({ onSaved }) {
     },
     /* @__PURE__ */ React.createElement("span", { className: "h-3 w-3 rounded-full", style: { backgroundColor: t.dot } }),
     t.label
-  )))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "اسم المختبر"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.labName, onChange: (e) => set("labName", e.target.value) })), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "رقم الجوال 1"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.phone1, onChange: (e) => set("phone1", e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "رقم الجوال 2"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.phone2, onChange: (e) => set("phone2", e.target.value), inputMode: "tel" }))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "العنوان"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.address, onChange: (e) => set("address", e.target.value) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "الدوام"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.hours, onChange: (e) => set("hours", e.target.value) })), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-slate-50 p-3" }, /* @__PURE__ */ React.createElement("p", { className: "mb-2 text-xs font-bold text-slate-700" }, "أرقام الدفع"), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "محفظة بال بي"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.palpay, onChange: (e) => set("palpay", e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "محفظة جوال بي"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.jawwalpay, onChange: (e) => set("jawwalpay", e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "الحساب البنكي (نص)"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.bank, onChange: (e) => set("bank", e.target.value) })))), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-slate-50 p-3" }, /* @__PURE__ */ React.createElement("p", { className: "mb-2 text-xs font-bold text-slate-700" }, "رموز الدخول"), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "رمز المدير"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.managerPin, onChange: (e) => set("managerPin", e.target.value), inputMode: "numeric" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "رمز الدكتور"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.doctorPin, onChange: (e) => set("doctorPin", e.target.value), inputMode: "numeric" })))), /* @__PURE__ */ React.createElement(
+  )))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "اسم المختبر"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.labName, onChange: (e) => set("labName", e.target.value) })), /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "رقم الجوال 1"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.phone1, onChange: (e) => set("phone1", e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "رقم الجوال 2"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.phone2, onChange: (e) => set("phone2", e.target.value), inputMode: "tel" }))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "العنوان"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.address, onChange: (e) => set("address", e.target.value) })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "الدوام"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.hours, onChange: (e) => set("hours", e.target.value) })), /* @__PURE__ */ React.createElement("div", { className: "rounded-xl bg-slate-50 p-3" }, /* @__PURE__ */ React.createElement("p", { className: "mb-2 text-xs font-bold text-slate-700" }, "أرقام الدفع"), /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "محفظة بال بي"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.palpay, onChange: (e) => set("palpay", e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "محفظة جوال بي"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.jawwalpay, onChange: (e) => set("jawwalpay", e.target.value), inputMode: "tel" })), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: lbl }, "الحساب البنكي (نص)"), /* @__PURE__ */ React.createElement("input", { className: fld, value: d.bank, onChange: (e) => set("bank", e.target.value) })))), /* @__PURE__ */ React.createElement(
     "div",
     { className: "mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3" },
     /* @__PURE__ */ React.createElement("p", { className: "mb-2 text-xs font-bold text-slate-700" }, "الدخول بالبصمة / Face ID"),
@@ -2890,6 +2901,39 @@ function AskPage({ start }) {
   } }, "استفسار ثاني"));
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "استفسار" }), /* @__PURE__ */ React.createElement("label", { className: "f" }, "الاسم", /* @__PURE__ */ React.createElement("input", { className: "in", autoComplete: "name", value: f.n, onChange: put("n") })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "رقم الجوال", /* @__PURE__ */ React.createElement("input", { className: "in num", inputMode: "tel", autoComplete: "tel", placeholder: "059xxxxxxx", value: f.p, onChange: put("p") }), /* @__PURE__ */ React.createElement("span", { className: "m" }, "بنتواصل معك عليه للرد")), /* @__PURE__ */ React.createElement("label", { className: "f" }, "سؤالك", /* @__PURE__ */ React.createElement("textarea", { className: "in", value: f.m, onChange: put("m") })), err && /* @__PURE__ */ React.createElement("p", { className: "err" }, err), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy, onClick: send }, busy ? "جارٍ الإرسال..." : "إرسال"));
 }
+async function readCfg(key) {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await withTimeout(window.storage.get(key, true), 15e3, "القراءة");
+      return r ? JSON.parse(r.value) : null;
+    } catch (e) {
+      if (i >= 2) throw e;
+      await new Promise((ok) => setTimeout(ok, 1500 * (i + 1)));
+    }
+  }
+}
+function keepTrying(fn) {
+  let t, off = false;
+  const run = () => fn().catch(() => {
+    if (!off) t = setTimeout(run, 15e3);
+  });
+  run();
+  return () => {
+    off = true;
+    clearTimeout(t);
+  };
+}
+function Fresh({ load, children }) {
+  const [st, setSt] = useState("wait");
+  const run = () => {
+    setSt("wait");
+    load().then(() => setSt("ok"), () => setSt("bad"));
+  };
+  useEffect(run, []);
+  if (st === "ok") return /* @__PURE__ */ React.createElement("div", { className: "old" }, children());
+  if (st === "wait") return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "m" }, "جارٍ تحميل آخر نسخة محفوظة..."), /* @__PURE__ */ React.createElement("div", { className: "sk" }), /* @__PURE__ */ React.createElement("div", { className: "sk" }));
+  return /* @__PURE__ */ React.createElement("div", { className: "note c" }, /* @__PURE__ */ React.createElement("b", null, "ما قدرنا نحمّل البيانات من السيرفر"), /* @__PURE__ */ React.createElement("span", null, "التعديل مقفل لحد ما تتحمّل، عشان ما تنكتب القيم الافتراضية فوق بياناتك."), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: run }, "جرّب مرة ثانية"));
+}
 function quoteChanges(b, ids, tests) {
   const old = linesOf(b), keep = old.filter((x) => x.isOffer || x.isPackage || !tests.some((t2) => t2.id === x.id));
   const chosen = tests.filter((t2) => ids.includes(t2.id));
@@ -2930,7 +2974,7 @@ function TestChooser({ b, tests, onDone, onClose }) {
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, needsPrice(b) ? "اختر الفحوصات من الروشتة" : "عدّل الفحوصات"), /* @__PURE__ */ React.createElement("input", { className: "in", "aria-label": "ابحث عن فحص", placeholder: "ابحث عن فحص", value: q, onChange: (e) => setQ(e.target.value) }), /* @__PURE__ */ React.createElement("div", { className: "wrap" }, list.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, className: "chip " + (ids.includes(t.id) ? "on" : ""), "aria-pressed": ids.includes(t.id), onClick: () => setIds(has(ids, t.id)) }, shortName(t.name))), !list.length && /* @__PURE__ */ React.createElement("span", { className: "m" }, "ما في فحص بهذا الاسم")), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !c.tests.length, onClick: () => onDone(c) }, "اعتمد الفحوصات", c.tests.length ? " — " + c.total + " ₪" : ""), onClose && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: onClose }, "رجوع بدون تعديل"));
 }
 const NEXT_STEP = { booked: ["received", "استلمت العينة"], received: ["processing", "بدأ الفحص"] };
-function StaffPanel({ role, tests, offers, packages, onLogout, onPatients, onTestsSaved, onOffersSaved, onPackagesSaved, onSettingsSaved }) {
+function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatients, onTestsSaved, onOffersSaved, onPackagesSaved, onSettingsSaved }) {
   const settings = useSettings();
   const isManager = role === "manager";
   const [tab, setTab] = useState("bookings");
@@ -3228,10 +3272,10 @@ function StaffPanel({ role, tests, offers, packages, onLogout, onPatients, onTes
 احجز موعدك أونلاين: ${siteUrl()}
 أو اتصل بنا: ${settings.phones[0]}` }), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => markReminded(b) }, "تم التذكير"))),
     customers: () => !customers.length ? /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في عملاء بعد") : customers.map((c) => /* @__PURE__ */ React.createElement("div", { className: "card", key: c.phone }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0 } }, /* @__PURE__ */ React.createElement("b", null, c.name || "بدون اسم"), /* @__PURE__ */ React.createElement("span", { className: "m ltr", style: { textAlign: "right" } }, c.phone)), /* @__PURE__ */ React.createElement("b", { style: { color: c.points >= REDEEM_THRESHOLD ? "var(--ok)" : "inherit", whiteSpace: "nowrap" } }, c.points, " نقطة")))),
-    tests: () => /* @__PURE__ */ React.createElement("div", { className: "old" }, /* @__PURE__ */ React.createElement(TestsManager, { tests, onSaved: onTestsSaved })),
-    offers: () => /* @__PURE__ */ React.createElement("div", { className: "old" }, /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved })),
-    packages: () => /* @__PURE__ */ React.createElement("div", { className: "old" }, /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved })),
-    settings: () => /* @__PURE__ */ React.createElement("div", { className: "old" }, /* @__PURE__ */ React.createElement(SettingsManager, { onSaved: onSettingsSaved }))
+    tests: () => /* @__PURE__ */ React.createElement(Fresh, { key: "tests", load: reload.tests }, () => /* @__PURE__ */ React.createElement(TestsManager, { tests, onSaved: onTestsSaved })),
+    offers: () => /* @__PURE__ */ React.createElement(Fresh, { key: "offers", load: reload.offers }, () => /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved })),
+    packages: () => /* @__PURE__ */ React.createElement(Fresh, { key: "packages", load: reload.packages }, () => /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved })),
+    settings: () => /* @__PURE__ */ React.createElement(Fresh, { key: "settings", load: reload.settings }, () => /* @__PURE__ */ React.createElement(SettingsManager, { onSaved: onSettingsSaved }))
   };
   const waiting = bookings.filter((b) => tabOf(b) === "active" && needsPrice(b)).length;
   const NAV = [["bookings", "الحجوزات", "cal", waiting], isManager && ["inquiries", "الاستفسارات", "msg"], isManager && ["stats", "الزيارات", "bars"], ["more", "المزيد", "more", dueReminders.length]].filter(Boolean);
@@ -3268,17 +3312,15 @@ function App() {
   const [packages, setPackages] = useState(() => readCache("packages", DEFAULT_PACKAGES));
   const [settings, setSettings] = useState(() => fixSettings({}));
   const loadSettings = useCallback(async () => {
-    const saved = await sget("config:settings");
+    const saved = await readCfg("config:settings");
     if (saved) setSettings(fixSettings(saved));
   }, []);
   const handleSettingsSaved = useCallback((s) => {
     setSettings(fixSettings(s));
   }, []);
-  useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
+  useEffect(() => keepTrying(loadSettings), [loadSettings]);
   const loadTests = useCallback(async () => {
-    const [saved, ver] = await Promise.all([sget("config:tests"), sget("config:catalogVersion")]);
+    const [saved, ver] = await Promise.all([readCfg("config:tests"), readCfg("config:catalogVersion")]);
     if (saved && Array.isArray(saved) && saved.length) {
       const savedById = Object.fromEntries(saved.map((t) => [t.id, t]));
       if (!ver || Number(ver) < CATALOG_VERSION) {
@@ -3314,19 +3356,20 @@ function App() {
   const handleTestsSaved = useCallback(
     (newTests) => {
       if (newTests && newTests.length) setTests(newTests);
-      else loadTests();
+      else loadTests().catch(() => {
+      });
     },
     [loadTests]
   );
   const loadOffers = useCallback(async () => {
-    const saved = await sget("config:offers");
+    const saved = await readCfg("config:offers");
     if (saved && Array.isArray(saved)) setOffers(saved);
   }, []);
   const handleOffersSaved = useCallback((newOffers) => {
     setOffers(Array.isArray(newOffers) ? newOffers : []);
   }, []);
   const loadPackages = useCallback(async () => {
-    const saved = await sget("config:packages");
+    const saved = await readCfg("config:packages");
     if (saved && Array.isArray(saved)) setPackages(saved);
   }, []);
   const handlePackagesSaved = useCallback((newPacks) => {
@@ -3342,12 +3385,14 @@ function App() {
     if (packages !== DEFAULT_PACKAGES) writeCache("packages", packages);
   }, [packages]);
   const cfgAt = React.useRef(0);
+  const stopRef = React.useRef(() => {
+  });
   useEffect(() => {
     if (page !== "staff" && Date.now() - cfgAt.current > 12e4) {
       cfgAt.current = Date.now();
-      loadTests();
-      loadOffers();
-      loadPackages();
+      const stop = [loadTests, loadOffers, loadPackages].map(keepTrying);
+      stopRef.current();
+      stopRef.current = () => stop.forEach((f) => f());
     }
   }, [page, loadTests, loadOffers, loadPackages]);
   const [step, setStep] = useState(1);
@@ -3490,7 +3535,7 @@ function App() {
       window.scrollTo(0, 0);
     } })))
   };
-  return /* @__PURE__ */ React.createElement(SettingsContext.Provider, { value: settings }, /* @__PURE__ */ React.createElement("div", { dir: "rtl", className: "lab-root theme-" + settings.look }, /* @__PURE__ */ React.createElement("div", { className: "bar0" }), inStaff && staffAuthed ? /* @__PURE__ */ React.createElement(StaffPanel, { role: staffRole, tests, offers, packages, onPatients: () => go("home"), onLogout: () => {
+  return /* @__PURE__ */ React.createElement(SettingsContext.Provider, { value: settings }, /* @__PURE__ */ React.createElement("div", { dir: "rtl", className: "lab-root theme-" + settings.look }, /* @__PURE__ */ React.createElement("div", { className: "bar0" }), inStaff && staffAuthed ? /* @__PURE__ */ React.createElement(StaffPanel, { reload: { settings: loadSettings, tests: loadTests, offers: () => Promise.all([loadTests(), loadOffers()]), packages: () => Promise.all([loadTests(), loadPackages()]) }, role: staffRole, tests, offers, packages, onPatients: () => go("home"), onLogout: () => {
     setStaffAuthed(false);
     setStaffRole(null);
     go("home");
