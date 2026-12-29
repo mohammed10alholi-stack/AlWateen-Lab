@@ -85,7 +85,9 @@
   .reftbl .rt{font-weight:800;font-size:13px;color:var(--maroon);text-align:center;margin-bottom:8px;line-height:1.4}
   .reftbl table{width:100%;border-collapse:collapse;font-size:13px}
   .reftbl td{padding:4px 8px;border-bottom:1px dashed var(--line)}
-  .reftbl td:last-child{direction:ltr;text-align:left;font-weight:700}
+  .reftbl table{direction:ltr}
+  .reftbl td:first-child{text-align:left}
+  .reftbl td:last-child{direction:ltr;text-align:right;font-weight:700}
   .reftbl tr:last-child td{border-bottom:0}
   .note{
     margin-top:24px;background:#fff;border:1px solid var(--line);
@@ -110,36 +112,47 @@
   .apage{justify-content:center;align-items:center;padding:0}
   .aimg{width:100%;height:auto;max-height:297mm;object-fit:contain;display:block}
 
-  .savebar{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));
-    background:linear-gradient(180deg,rgba(251,248,246,0) 0%,var(--paper) 45%)}
-  .savebtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(251,248,246,.96);border-top:1px solid var(--line)}
+  .savebar>*{max-width:640px;margin:0 auto}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .savebtn{display:flex;align-items:center;justify-content:center;gap:8px;
     background:var(--maroon);color:#fff;border:0;border-radius:12px;padding:14px;
     font-size:16px;font-weight:800;font-family:inherit;cursor:pointer;
     box-shadow:0 6px 18px rgba(74,15,34,.22)}
   .savebtn:active{transform:translateY(1px)}
   .savebtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-  .savehint{text-align:center;font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.6}
+  .saverow{display:flex;gap:8px}
+  .saverow button{flex:1 1 0;background:#fff;border:1.5px solid var(--line);color:var(--maroon);border-radius:12px;
+    min-height:44px;padding:8px 6px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+  .saverow .savebtn{flex:2.6 1 0;background:var(--maroon);border:0;color:#fff;font-size:16px;font-weight:800;min-height:50px;white-space:nowrap}
+  .saverow button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .savemsg{display:none;margin-bottom:9px;background:#EDF7F0;border:1px solid #BFE0CB;color:#14532D;
+    border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.7;overflow-wrap:anywhere}
+  .savemsg.bad{background:#FBF3E0;border-color:#E8D6A8;color:#7A5A00}
+  #imgs{position:fixed;inset:0;z-index:50;background:#3b2a30;overflow:auto;padding:0 10px 30px;-webkit-overflow-scrolling:touch}
+  #imgs img{display:block;width:100%;max-width:820px;margin:12px auto 0;background:#fff;-webkit-touch-callout:default}
+  .imgbar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -10px;
+    background:var(--maroon-deep);color:#fff;padding:12px 14px;font-size:14.5px;line-height:1.6}
+  .imgbar button{background:#fff;color:var(--maroon);border:0;border-radius:10px;min-height:40px;padding:6px 16px;font:inherit;font-weight:700}
+  .imgopen{display:block;text-align:center;color:#fff;padding:12px 0 0;font-size:14px}
   .sitelink{display:flex;align-items:center;justify-content:center;gap:8px;
     margin-top:14px;background:#fff;border:1.5px solid var(--line);border-radius:12px;
     padding:13px;font-size:14.5px;font-weight:700;color:var(--maroon);text-decoration:none}
   .sitelink svg{flex-shrink:0}
-  .savealt{display:none;margin-top:9px;background:#fff;border:1.5px solid var(--maroon);color:var(--maroon);
-    border-radius:12px;padding:12px;width:100%;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
-  .savewarn{display:none;margin-top:9px;background:#FBF3E0;border:1px solid #E8D6A8;color:#7A5A00;
-    border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.7;text-align:right}
-
   @media print{
     @page{ size:A4; margin:0 }
     *{ -webkit-print-color-adjust:exact; print-color-adjust:exact }
     body{background:#fff;font-size:11pt}
     /* ما لا يخصّ الورقة لا يُطبع */
-    .savebar,.savehint,.savealt,.savewarn,.sitelink,.note,.zoombar,.foot{display:none !important}
+    .savebar,#imgs,.sitelink,.note,.zoombar,.foot{display:none !important}
     /* JS يضبط ارتفاع #stage وتصغير #pages للعرض على الشاشة.
        #stage كان flex متمركز و overflow:hidden، فالورقة (794px) داخل شاشة
        أضيق كانت تفيض من الجهتين وتُقصّ — هذا سبب القصّ من الشمال. */
     #stage{display:block !important;overflow:visible !important;height:auto !important}
     #pages{transform:none !important;width:100% !important;margin:0 !important}
     html,body{height:auto}
+    body{padding-bottom:0}
     /* ورقة واحدة على الشاشة = ورقة واحدة بالطباعة، بالضبط.
        الارتفاع 296mm (لا 297) بهامش أمان حتى لا تنزلق سطر لصفحة ثانية. */
     /* الورقة تأخذ مقاس صندوق الطباعة الفعلي نفسه (100vh/100%)، لا 297mm ثابتة.
@@ -247,7 +260,7 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
 .sheet>table.res,.sheet>.form,.sheet>.reftbl{flex:none}
 /* يُدفع لأسفل الورقة بالمساحة الفاضية — نفس سلوك flex:1 في Print.jsx */
 .sig{display:flex;direction:rtl;justify-content:flex-start;margin:20px 6px 10px;margin-top:auto}
-.sig div{border-top:1px solid #9ca3af;padding-top:4px;font-size:11.5px;color:#6b7280;min-width:230px;text-align:center;padding-bottom:2px}
+.sig>div{border-top:1px solid #9ca3af;padding-top:4px;font-size:11.5px;color:#6b7280;min-width:230px;text-align:center;padding-bottom:2px}
 .sig .stampspace{height:26px}
 /* لا استعلامات شاشة على الورقة: عرضها 210mm دائماً مهما كان الجهاز،
    والتصغير يتكفّل بالملاءمة — تماماً كورقة مطبوعة. */
@@ -291,24 +304,33 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
   var extras = document.getElementById('extras');
   var zoomFull = false;
   var lastData = null;
+  var lastFiles = null;   // المرفقات تُعاد مع كل إعادة رسم، وإلا اختفت حين تصل الترويسة بعدها
 
   /* الورقة مبنية بعرض 210mm ثابت — نصغّرها بصرياً لتناسب الشاشة.
      التحويل لا يغيّر ارتفاع المكان المحجوز، فنضبطه يدوياً. */
-  /* لا يخرج المحتوى خارج الورقة أبداً: إن زاد (مثلاً مضادات أكثر)
-     نصغّره تدريجياً بـ zoom — و zoom يغيّر التخطيط فعلاً، فيسري
-     على الشاشة والطباعة معاً ويبقى عدد الصفحات واحداً في الاثنين. */
+  /* لا يخرج المحتوى خارج الورقة أبداً: إن زاد فعلاً (مزرعة بمضادات كثيرة) نصغّره ليتّسع.
+     كان القياس على scrollHeight، وهو لا يقلّ عن ارتفاع الورقة نفسها، فكان كل تقرير —
+     ولو فيه فحص واحد — يُصغَّر للنصف. الآن نقيس آخر سطر فيه فعلاً.
+     والتصغير بـ transform لا بـ zoom: المتصفحات تختلف في قياس ما داخل zoom. */
+  function setScale(sh, z) {
+    sh.setAttribute('data-z', z);
+    sh.style.cssText = z === 1 ? '' :
+      'flex:none;width:' + (100 / z) + '%;height:' + (100 / z) + '%;transform:scale(' + z + ');transform-origin:top right';
+  }
   function fitContent() {
     Array.prototype.forEach.call(document.querySelectorAll('.page .sheet'), function (sh) {
-      sh.style.zoom = '';
-      var z = 1;
-      var SAFE = 0.92;   // احتياط لهوامش الطباعة التي يفرضها المتصفح
-      for (var i = 0; i < 8; i++) {
-        var need = sh.scrollHeight, have = sh.clientHeight * SAFE;
-        if (need <= have + 1) break;
-        z = z * (have / need) * 0.995;
-        if (z < 0.42) { z = 0.42; sh.style.zoom = z; break; }
-        sh.style.zoom = z;
+      var sig = sh.querySelector('.sig');
+      setScale(sh, 1);
+      if (!sig) return;
+      sig.style.marginTop = '20px';
+      for (var i = 0, z = 1; i < 10; i++) {
+        var top = sig.offsetParent === sh ? sig.offsetTop : sig.offsetTop - sh.offsetTop;
+        var need = top + sig.offsetHeight + 8, have = sh.clientHeight;
+        if (need <= have + 1 || z <= 0.42) break;
+        z = Math.max(0.42, z * Math.min(0.98, Math.sqrt(have / need)));
+        setScale(sh, z);
       }
+      sig.style.marginTop = '';
     });
   }
 
@@ -348,10 +370,11 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
   }
 
   // ── الترويسة والذيل يتكرّران على كل صفحة، تماماً كالمطبوع ──
+  function sizeOf(s) { return s ? ' width="' + s[0] + '" height="' + s[1] + '"' : ''; }
   function brandTopHtml() {
     var b = window.__brand;
     if (b && b.headerImg) {
-      return '<div class="brandTop has-img"><img class="brandimg" alt="" src="' + b.headerImg + '"></div>';
+      return '<div class="brandTop has-img"><img class="brandimg" alt=""' + sizeOf(b.headerSize) + ' src="' + b.headerImg + '"></div>';
     }
     var nm = (b && b.name) || 'مختبر الوتين الطبي';
     return '<div class="brandTop"><div class="top"><h1>' + esc(nm) + '</h1>' +
@@ -360,7 +383,7 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
   function brandBottomHtml() {
     var b = window.__brand;
     return '<div class="brandBottom">' +
-      (b && b.footerImg ? '<img class="brandimg" alt="" src="' + b.footerImg + '">' : '') + '</div>';
+      (b && b.footerImg ? '<img class="brandimg" alt=""' + sizeOf(b.footerSize) + ' src="' + b.footerImg + '">' : '') + '</div>';
   }
   /** يلفّ محتوى صفحة واحدة بترويسة وذيل وتوقيع */
   function pageShell(head, inner) {
@@ -551,7 +574,7 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
     html += '<div><b>Patient ID:</b> ' + esc(p.code || '—') + '</div>';
     html += '<div><b>Gender:</b> ' + (gmap[p.gender] || 'Male') + '</div>';
     html += '<div><b>Age:</b> ' + esc(p.ageText || '—') + '</div>';
-    html += '<div><b>Date:</b> ' + esc(fmtDate(o.date)) + '</div>';
+    html += '<div><b>Date:</b> ' + '<span dir="rtl" style="unicode-bidi:isolate">' + esc(fmtDate(o.date)) + '</span></div>';
     html += '<div><b>Order No.:</b> ' + esc(o.code || '—') + '</div>';
     if (o.cycleDay) html += '<div><b>Cycle Day:</b> ' + esc(o.cycleDay) + '</div>';
     html += '<div><b>Doctor:</b> ' + esc(o.doctor || '—') + '</div>';
@@ -645,7 +668,8 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
     // شريط التكبير — ملء العرض أو الحجم الطبيعي
     html += '<div class="zoombar">' +
             '<button class="zoombtn on" id="zFit">ملء الشاشة</button>' +
-            '<button class="zoombtn" id="zFull">الحجم الطبيعي</button></div>';
+            '<button class="zoombtn" id="zFull">الحجم الطبيعي</button>' +
+            '<button class="zoombtn" id="savePrint">طباعة</button></div>';
 
     html += '<div class="note">هذه النتيجة للاطلاع. القراءة النهائية وربطها بحالتك الصحية عند طبيبك — ' +
             'لا تبدأ أو توقف أي علاج بناءً على هذه الصفحة وحدها.</div>';
@@ -675,16 +699,17 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
     var saveCode = new URLSearchParams(location.search).get('c');
     if (saveCode) html += '<a class="sitelink" href="' + esc(site) + '?save=' + encodeURIComponent(saveCode) + '">احفظها بحسابي على الموقع</a>';
 
-    html += '<div class="savebar"><button class="savebtn" id="saveBtn">' +
+    // شريط ثابت أسفل الشاشة: كان الزر في آخر الصفحة فلا يراه من لم ينزل لنهاية التقرير
+    html += '<div class="savebar"><div class="savemsg" id="saveMsg" role="status"></div><div class="saverow">' +
+            '<button class="savebtn" id="saveBtn">' +
             '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
             '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
-            ' حفظ النتيجة</button>' +
-            '<div class="savehint">تُحفظ كملف PDF على جهازك — اختر «حفظ كـ PDF» من نافذة الطباعة</div>' +
-            '<button class="savealt" id="saveAlt">مشاركة الرابط</button>' +
-            '<div class="savewarn" id="saveWarn">هذه الصفحة مفتوحة داخل تطبيق آخر، والحفظ لا يعمل هنا.<br>' +
-            'افتحها في <b>سفاري</b> أو <b>كروم</b> — اضغط أيقونة المشاركة أو الثلاث نقاط ثم «فتح في المتصفح»، وأعد المحاولة.</div></div>';
+            ' تحميل النتيجة</button>' +
+            '<button id="saveImg">صورة</button>' +
+            '<button id="saveSend" style="display:none">إرسال</button></div></div>';
 
     extras.innerHTML = html;
+    if (lastFiles) paintFiles(lastFiles);
     refit();
 
     var zf = document.getElementById('zFit'), zu = document.getElementById('zFull');
@@ -697,51 +722,303 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
     if (zf) zf.onclick = function () { setZoom(false); };
     if (zu) zu.onclick = function () { setZoom(true); };
 
-    var sb = document.getElementById('saveBtn');
-    var warn = document.getElementById('saveWarn');
-    var alt = document.getElementById('saveAlt');
+    document.getElementById('saveBtn').onclick = function () { deliver('pdf'); };
+    document.getElementById('saveImg').onclick = function () { deliver('image'); };
+    document.getElementById('savePrint').onclick = function () { window.print(); };
+    var send = document.getElementById('saveSend');
+    if (canShareFiles([fileOf(['x'], 'a.pdf', 'application/pdf')])) {
+      send.style.display = '';
+      send.onclick = function () { deliver('send'); };
+    }
+    prepare();
+  }
 
-    // بعض المتصفحات المدمجة داخل التطبيقات (واتساب، ماسح الرموز) تمنع الطباعة
-    var canPrint = typeof window.print === 'function';
+  /* ═══ ملف PDF حقيقي بضغطة واحدة ═══
+     كان الزر يفتح نافذة الطباعة، وعلى المريض أن يجد «حفظ كـ PDF» فيها بنفسه.
+     والتحقّق القديم كان يقيس مدّة window.print()، وهي على الجوال ترجع فوراً حتى لو
+     فتحت النافذة، فكان يظهر «الحفظ لا يعمل هنا» والحفظ يعمل.
+     الآن تُرسم الورقة نفسها على canvas وتُغلَّف PDF داخل الجهاز: بلا مكتبات، بلا إنترنت،
+     ولا تخرج النتيجة من جهاز المريض. */
+  var OUT_W = 1654, OUT_H = 2339;   // A4 بدقّة 200 نقطة
+  var built = null;                 // { pdf: File|Blob, images: [Blob], name }
 
-    if (sb) sb.onclick = function () {
-      var worked = false;
-      if (canPrint) {
-        try {
-          var before = Date.now();
-          window.print();
-          // نافذة الطباعة الحقيقية توقف التنفيذ لحظات؛ الرجوع الفوري يعني أنها لم تفتح
-          worked = (Date.now() - before) > 250;
-        } catch (e) { worked = false; }
-      }
-      if (!worked && warn) warn.style.display = 'block';
-    };
+  function paintGradient(ctx, css, x, y, w, h) {
+    var cols = css.match(/rgba?\([^)]+\)/g);
+    if (!cols || cols.length < 2) return false;
+    var g = /90deg|to right/.test(css) ? ctx.createLinearGradient(x, 0, x + w, 0) : ctx.createLinearGradient(0, y, 0, y + h);
+    cols.forEach(function (c, i) { g.addColorStop(i / (cols.length - 1), c); });
+    ctx.fillStyle = g;
+    return true;
+  }
+  function boxPath(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  var visible = function (c) { return c && c !== 'transparent' && !/,\s*0\)$/.test(c); };
 
-    if (alt && navigator.share) {
-      alt.style.display = 'block';
-      alt.onclick = function () {
-        navigator.share({ title: 'نتيجة فحص', url: location.href }).catch(function () {});
-      };
+  function paintBox(ctx, el, cs, o, z) {
+    var b = el.getBoundingClientRect();
+    if (!b.width || !b.height) return;
+    var x = b.left - o.x, y = b.top - o.y, w = b.width, h = b.height, r = (parseFloat(cs.borderTopLeftRadius) || 0) * z;
+    if (visible(cs.backgroundColor)) { boxPath(ctx, x, y, w, h, r); ctx.fillStyle = cs.backgroundColor; ctx.fill(); }
+    if (/gradient/.test(cs.backgroundImage)) { boxPath(ctx, x, y, w, h, r); if (paintGradient(ctx, cs.backgroundImage, x, y, w, h)) ctx.fill(); }
+    var sides = ['Top', 'Right', 'Bottom', 'Left'].map(function (s) {
+      var bw = (parseFloat(cs['border' + s + 'Width']) || 0) * z;
+      return { w: cs['border' + s + 'Style'] === 'none' || !visible(cs['border' + s + 'Color']) ? 0 : bw, c: cs['border' + s + 'Color'] };
+    });
+    if (r && sides[0].w && sides[1].w && sides[2].w && sides[3].w) {
+      var bw = sides[0].w;
+      boxPath(ctx, x + bw / 2, y + bw / 2, w - bw, h - bw, r); ctx.strokeStyle = sides[0].c; ctx.lineWidth = bw; ctx.stroke();
+    } else {
+      [[x, y, w, sides[0].w], [x + w - sides[1].w, y, sides[1].w, h], [x, y + h - sides[2].w, w, sides[2].w], [x, y, sides[3].w, h]]
+        .forEach(function (q, i) { if (sides[i].w) { ctx.fillStyle = sides[i].c; ctx.fillRect(q[0], q[1], q[2], q[3]); } });
     }
   }
 
+  /** سطر واحد من نصّ: يُرسم كاملاً باتجاه فقرته، فيرتّب المتصفح العربي والأرقام والأقواس بنفسه */
+  function paintRun(ctx, node, a, b, cs, o, z) {
+    var s = node.nodeValue;
+    while (a < b && /\s/.test(s[a])) a++;
+    while (b > a && /\s/.test(s[b - 1])) b--;
+    if (a >= b) return;
+    var rg = document.createRange(); rg.setStart(node, a); rg.setEnd(node, b);
+    var box = rg.getBoundingClientRect(), text = s.slice(a, b).replace(/\s+/g, ' ');
+    if (!box.width) return;
+    var size = (parseFloat(cs.fontSize) || 12) * z;
+    ctx.font = (cs.fontStyle === 'italic' ? 'italic ' : '') + cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+    ctx.direction = cs.direction; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = (parseFloat(cs.letterSpacing) || 0) * z + 'px';
+    var m = ctx.measureText(text), up = m.fontBoundingBoxAscent, dn = m.fontBoundingBoxDescent;
+    if (up == null) { up = size * 0.93; dn = size * 0.25; }
+    ctx.save();
+    ctx.translate(box.left - o.x, box.top - o.y + box.height / 2 + (up - dn) / 2);
+    if (m.width) ctx.scale(box.width / m.width, 1);
+    ctx.fillStyle = cs.color;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+  function paintText(ctx, node, cs, o, z) {
+    var s = node.nodeValue;
+    if (!/\S/.test(s)) return;
+    var rg = document.createRange();
+    // سطر أي جزء من النص: null إن كان موزّعاً على أكثر من سطر
+    function lineOf(a, b) {
+      rg.setStart(node, a); rg.setEnd(node, b);
+      var q = rg.getClientRects(), t = null;
+      for (var i = 0; i < q.length; i++) {
+        if (!q[i].width) continue;
+        var mid = q[i].top + q[i].height / 2;
+        if (t === null) t = { y: mid, h: q[i].height };
+        else if (Math.abs(mid - t.y) > t.h / 2) return null;
+      }
+      return t || { y: null };
+    }
+    if (lineOf(0, s.length)) { paintRun(ctx, node, 0, s.length, cs, o, z); return; }
+    var from = 0, cur = null, re = /\S+/g, m;
+    function step(a, b) {
+      var l = lineOf(a, b);
+      if (!l && b - a > 1) { for (var j = a; j < b; j++) step(j, j + 1); return; }
+      if (!l || l.y === null) return;
+      if (cur && Math.abs(l.y - cur.y) > cur.h / 2) { paintRun(ctx, node, from, a, cs, o, z); from = a; }
+      cur = l;
+    }
+    while ((m = re.exec(s))) step(m.index, m.index + m[0].length);
+    paintRun(ctx, node, from, s.length, cs, o, z);
+  }
+
+  function paintEl(ctx, el, o, alpha, z) {
+    z = z * (parseFloat(el.getAttribute('data-z')) || 1);
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    alpha = alpha * (parseFloat(cs.opacity) || 1);
+    ctx.globalAlpha = alpha;
+    paintBox(ctx, el, cs, o, z);
+    if (el.tagName === 'IMG') {
+      var b = el.getBoundingClientRect(), nw = el.naturalWidth, nh = el.naturalHeight;
+      if (nw && nh && b.width) {
+        var k = cs.objectFit === 'contain' ? Math.min(b.width / nw, b.height / nh) : 0;
+        var w = k ? nw * k : b.width, h = k ? nh * k : b.height;
+        ctx.drawImage(el, b.left - o.x + (b.width - w) / 2, b.top - o.y + (b.height - h) / 2, w, h);
+      }
+      return;
+    }
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      ctx.globalAlpha = alpha;
+      if (c.nodeType === 3) paintText(ctx, c, cs, o, z); else if (c.nodeType === 1) paintEl(ctx, c, o, alpha, z);
+    }
+  }
+
+  function bytesOf(dataUrl) {
+    var bin = atob(dataUrl.split(',')[1]), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  /** ملف PDF بسيط: صورة JPEG واحدة تملأ كل صفحة A4 */
+  function pdfOf(jpgs) {
+    var parts = [], pos = 0, at = [], n = 2;
+    function add(x) {
+      if (typeof x === 'string') { var u = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) u[i] = x.charCodeAt(i) & 255; x = u; }
+      parts.push(x); pos += x.length;
+    }
+    function obj(id, body, stream) {
+      at[id] = pos; add(id + ' 0 obj\n' + body);
+      if (stream) { add('\nstream\n'); add(stream); add('\nendstream'); }
+      add('\nendobj\n');
+    }
+    add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    var kids = [];
+    jpgs.forEach(function (j) {
+      var pg = ++n, ct = ++n, im = ++n, draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q';
+      kids.push(pg + ' 0 R');
+      obj(pg, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ' + im + ' 0 R>>>>/Contents ' + ct + ' 0 R>>');
+      obj(ct, '<</Length ' + draw.length + '>>', draw);
+      obj(im, '<</Type/XObject/Subtype/Image/Width ' + OUT_W + '/Height ' + OUT_H +
+        '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ' + j.length + '>>', j);
+    });
+    obj(1, '<</Type/Catalog/Pages 2 0 R>>');
+    obj(2, '<</Type/Pages/Count ' + kids.length + '/Kids[' + kids.join(' ') + ']>>');
+    var xref = pos, t = 'xref\n0 ' + (n + 1) + '\n0000000000 65535 f \n';
+    for (var i = 1; i <= n; i++) t += ('0000000000' + at[i]).slice(-10) + ' 00000 n \n';
+    add(t + 'trailer\n<</Size ' + (n + 1) + '/Root 1 0 R>>\nstartxref\n' + xref + '\n%%EOF');
+    return parts;
+  }
+
+  function fileOf(parts, name, type) {
+    try { return new File(parts, name, { type: type }); } catch (e) { return new Blob(parts, { type: type }); }
+  }
+
+  /** يبني الملف من الصفحات الظاهرة. يعمل دفعة واحدة كي يبقى ضمن ضغطة المريض */
+  function buildFiles() {
+    if (built) return built;
+    var pages = [].slice.call(pagesEl.querySelectorAll('.page'));
+    var was = pagesEl.style.transform, tilt = [].slice.call(pagesEl.querySelectorAll('.odband span'));
+    var cv = document.createElement('canvas'), jpgs = [];
+    cv.width = OUT_W; cv.height = OUT_H;
+    var ctx = cv.getContext('2d');
+    try {
+      pagesEl.style.transform = 'none';
+      tilt.forEach(function (e) { e.style.transform = 'none'; });
+      pages.forEach(function (pg) {
+        var b = pg.getBoundingClientRect();
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, OUT_W, OUT_H);
+        ctx.setTransform(OUT_W / b.width, 0, 0, OUT_H / b.height, 0, 0);
+        paintEl(ctx, pg, { x: b.left, y: b.top }, 1, 1);
+        jpgs.push(bytesOf(cv.toDataURL('image/jpeg', 0.9)));
+      });
+    } finally {
+      pagesEl.style.transform = was;
+      tilt.forEach(function (e) { e.style.transform = ''; });
+      cv.width = cv.height = 0;
+    }
+    var code = String((lastData && lastData.order && lastData.order.code) || '').replace(/[^A-Za-z0-9_-]/g, '');
+    var name = 'AlWateen-Result' + (code ? '-' + code : '');
+    built = {
+      name: name,
+      pdf: fileOf(pdfOf(jpgs), name + '.pdf', 'application/pdf'),
+      images: jpgs.map(function (j, i) { return fileOf([j], name + (jpgs.length > 1 ? '-' + (i + 1) : '') + '.jpg', 'image/jpeg'); })
+    };
+    return built;
+  }
+
+  /* نجهّز الملف مسبقاً بعد أن تستقرّ الورقة، فتكون الضغطة فوريّة */
+  var prepTimer = 0;
+  function prepare() {
+    built = null;
+    clearTimeout(prepTimer);
+    prepTimer = setTimeout(function () { if (lastData) try { buildFiles(); } catch (e) { built = null; } }, 1200);
+  }
+
+  var UA = navigator.userAgent || '';
+  var IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  // متصفحات داخل تطبيقات أخرى: لا تُنزّل ملفات، وتفشل بصمت
+  var INAPP = /; wv\)|FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|TikTok|musical_ly/i.test(UA);
+
+  function canShareFiles(files) {
+    try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: files })); } catch (e) { return false; }
+  }
+  function download(f, name) {
+    var u = URL.createObjectURL(f), a = document.createElement('a');
+    a.href = u; a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  }
+  function say(html, bad) {
+    var m = document.getElementById('saveMsg');
+    if (!m) return;
+    m.className = 'savemsg' + (bad ? ' bad' : ''); m.innerHTML = html; m.style.display = 'block';
+    clearTimeout(say.t); say.t = setTimeout(function () { m.style.display = 'none'; }, 15000);
+  }
+
+  /** الحلّ المضمون: النتيجة كصورة على الصفحة، يضغط عليها مطوّلاً ويحفظها */
+  function showImages(files) {
+    var old = document.getElementById('imgs'); if (old) old.parentNode.removeChild(old);
+    var d = document.createElement('div'); d.id = 'imgs';
+    var chrome = /Android/.test(UA)
+      ? '<a class="imgopen" href="intent://' + esc(location.href.replace(/^https?:\/\//, '')) + '#Intent;scheme=https;end">افتحها في المتصفح</a>' : '';
+    d.innerHTML = '<div class="imgbar"><b>اضغط مطوّلاً على الصورة، واختار «حفظ الصورة»</b><button id="imgClose">إغلاق</button></div>' + chrome;
+    files.forEach(function (f) {
+      var im = document.createElement('img'), r = new FileReader();
+      r.onload = function () { im.src = r.result; };
+      r.readAsDataURL(f); im.alt = 'نتيجة الفحص'; d.appendChild(im);
+    });
+    document.body.appendChild(d);
+    document.getElementById('imgClose').onclick = function () { d.parentNode.removeChild(d); };
+  }
+
+  function deliver(kind) {
+    var b;
+    try { b = buildFiles(); } catch (e) { b = null; }
+    if (!b) { say('ما قدرنا نجهّز الملف على هذا الجهاز. جرّب زر «طباعة» تحت التقرير، أو اطلبها من المختبر على واتساب.', true); return; }
+    var files = kind === 'image' ? b.images : [b.pdf];
+    var names = kind === 'image' ? b.images.map(function (f, i) { return b.name + (b.images.length > 1 ? '-' + (i + 1) : '') + '.jpg'; }) : [b.name + '.pdf'];
+    if ((IOS || kind === 'send') && canShareFiles(files)) {
+      if (IOS && kind !== 'send') say(kind === 'image' ? 'من القائمة اختار <b>«حفظ الصورة»</b>.' : 'من القائمة اختار <b>«حفظ في الملفات»</b>.');
+      navigator.share({ files: files }).catch(function (e) {
+        if (e && e.name === 'AbortError') return;   // أغلق القائمة بنفسه
+        if (INAPP) showImages(b.images); else files.forEach(function (f, i) { download(f, names[i]); });
+      });
+      return;
+    }
+    if (INAPP) { showImages(b.images); return; }
+    files.forEach(function (f, i) { setTimeout(function () { download(f, names[i]); }, i * 400); });
+    say(kind === 'image'
+      ? '✓ انحفظت الصورة. بتلاقيها في <b>الاستوديو</b> أو في <b>التنزيلات</b>.'
+      : '✓ انحفظ الملف. بتلاقيه في <b>التنزيلات</b> باسم <span dir="ltr">' + esc(names[0]) + '</span>');
+  }
+
+  /* ننتظر صور الترويسة قبل رسم الورقة: ارتفاعها يحدّد كم فحصاً تتّسع له الصفحة */
   function paintBrand(b) {
     if (!b) return;
-    window.__brand = b;
-    // الترويسة تدخل في بناء كل صفحة، فنعيد الرسم إن كانت النتيجة ظاهرة
-    if (lastData) render(lastData);
-    // صور الترويسة تُغيّر ارتفاع الورقة بعد تحميلها
-    Array.prototype.forEach.call(document.querySelectorAll('.brandimg'), function (im) {
-      if (im.complete) refit(); else im.onload = refit;
-    });
-    refit();
+    var left = 2;
+    function one(src, key) {
+      function done() {
+        if (--left) return;
+        window.__brand = b;
+        if (lastData) render(lastData);
+        refit();
+      }
+      if (!src) return done();
+      var im = new Image();
+      im.onload = function () { b[key] = [im.naturalWidth, im.naturalHeight]; done(); };
+      im.onerror = done;
+      im.src = src;
+    }
+    one(b.headerImg, 'headerSize'); one(b.footerImg, 'footerSize');
   }
 
   function loadBrand() {
+    var cached = false;
     // من الذاكرة المحلية أولاً — حتى لا تُحمّل الصور مع كل فتحة
     try {
       var c = localStorage.getItem('alwateen_brand');
-      if (c) paintBrand(JSON.parse(c));
+      if (c) { paintBrand(JSON.parse(c)); cached = true; }
     } catch (e) { /* لا يهم */ }
 
     fetch(docUrl('_brand'))
@@ -750,7 +1027,7 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
         var raw = j && j.fields && j.fields.data && j.fields.data.stringValue;
         if (!raw) return;
         try { localStorage.setItem('alwateen_brand', raw); } catch (e) { /* ممتلئ */ }
-        if (!window.__brand) paintBrand(JSON.parse(raw));
+        if (!cached) paintBrand(JSON.parse(raw));
       })
       .catch(function () { /* الترويسة ليست ضرورية لعرض النتيجة */ });
   }
@@ -804,6 +1081,7 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
         if (!raw) return;
         var list = (JSON.parse(raw).files) || [];
         if (!list.length) return;
+        lastFiles = list;
         paintFiles(list);
       })
       .catch(function () { /* المرفقات ليست ضرورية لعرض النتيجة */ });
@@ -821,9 +1099,10 @@ table.res .rf{color:#4b5563;line-height:1.45;min-width:110px;
     }).join('');
     pagesEl.insertAdjacentHTML('beforeend', html);
     Array.prototype.forEach.call(pagesEl.querySelectorAll('.aimg'), function (im) {
-      if (im.complete) { fitContent(); fitPage(); } else im.onload = function () { fitContent(); fitPage(); };
+      if (im.complete) { fitContent(); fitPage(); } else im.onload = function () { fitContent(); fitPage(); prepare(); };
     });
     fitContent(); fitPage();
+    prepare();
   }
 
   loadBrand();
