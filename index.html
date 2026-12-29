@@ -224,6 +224,13 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15p
 .toast{bottom:28px}
 .list>button:hover,.btn.o:hover,.chip:not(.on):hover{background:var(--soft)}
 }
+
+.nav .ac{display:none}.acb{width:auto!important;flex:none;margin-inline-start:auto;padding:0 13px!important;gap:6px}.acb svg.i{width:19px;height:19px}
+.tabs.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.eye{position:absolute;left:4px;top:3px;height:44px;padding:0 12px;color:var(--mut);font-size:14px;font-weight:600}
+.p-acc .cols>div>*{order:0}
+@media(min-width:900px){.nav .ac{display:flex;border:1px solid var(--line)}.view.p-acc.acin{max-width:1160px}}
+@media(min-width:900px) and (max-width:1080px){.nav button svg.i{display:none}.nav button{padding:0 11px}}
 </style>
 </head>
 <body>
@@ -993,7 +1000,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     var db=firebase.firestore();
     function enc(k){return String(k).replace(/[\/\\.#$\[\]]/g,"_");}
     window.storage={
-      set:function(k,v){return db.collection("kv").doc(enc(k)).set({key:String(k),value:String(v)}).then(function(){return {key:k,value:v};});},
+      set:function(k,v,owner){var d={key:String(k),value:String(v)}; if(owner&&typeof owner==="string")d.owner=owner; return db.collection("kv").doc(enc(k)).set(d,{merge:true}).then(function(){return {key:k,value:v};});},
       get:function(k){return db.collection("kv").doc(enc(k)).get().then(function(s){return s.exists?{key:k,value:s.data().value}:null;});},
       list:function(p){return db.collection("kv").where("key",">=",p).where("key","<",p+"\uf8ff").get().then(function(snap){return {keys:snap.docs.map(function(d){return d.data().key;})};});},
       listAll:function(p){return db.collection("kv").where("key",">=",p).where("key","<",p+"\uf8ff").get().then(function(snap){return {items:snap.docs.map(function(d){var x=d.data();return {key:x.key,value:x.value};})};});},
@@ -1015,12 +1022,64 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       waitReady: function(){
         return new Promise(function(res){
           try {
-            var un = firebase.auth().onAuthStateChanged(function(u){ try{ un(); }catch(e){} res(!!u); });
-            setTimeout(function(){ res(!!firebase.auth().currentUser); }, 6000);
+            var un = firebase.auth().onAuthStateChanged(function(u){ try{ un(); }catch(e){} res(!!u&&u.email===LAB_EMAIL); });
+            setTimeout(function(){ var u=firebase.auth().currentUser; res(!!u&&u.email===LAB_EMAIL); }, 6000);
           } catch(e){ res(false); }
         });
       }
     };
+    // ── حسابات المرضى (اختيارية): اسم مستخدم وكلمة سر، والحماية بقواعد قاعدة البيانات ──
+    (function(){
+      var DOMAIN="@p.alwateenlab.com", kv=db.collection("kv"), busy=false, subs=[];
+      function auth(){ return firebase.auth(); }
+      function mail(u,v){ return u+(v?"."+v:"")+DOMAIN; }
+      function me(){ try{ var u=auth().currentUser; return u&&u.email!==LAB_EMAIL?u:null; }catch(e){ return null; } }
+      function ver(u){ return db.collection("logins").doc(u).get().then(function(s){ return s.exists?Number(s.data().v)||0:0; }); }
+      function tell(){ var u=me(); subs.forEach(function(f){ f(u?{uid:u.uid}:null); }); }
+      function bookingsOf(uid){ return kv.where("owner","==",uid).get(); }
+      window.patientAuth={
+        current:function(){ var u=me(); return u?u.uid:""; },
+        watch:function(f){ subs.push(f); var un=auth().onAuthStateChanged(function(){ if(!busy) tell(); }); return function(){ subs=subs.filter(function(x){return x!==f;}); un(); }; },
+        token:function(){ var u=me(); return u?u.getIdToken().catch(function(){return "";}):Promise.resolve(""); },
+        profile:function(){ return db.collection("patients").doc(me().uid).get().then(function(s){ return s.exists?s.data():null; }); },
+        saveProfile:function(p){ return db.collection("patients").doc(me().uid).set(p); },
+        addLink:function(l){ return db.collection("patients").doc(me().uid).update({links:firebase.firestore.FieldValue.arrayUnion(l)}); },
+        signUp:function(user,pass,p){
+          busy=true;
+          return auth().createUserWithEmailAndPassword(mail(user),pass).then(function(){ return window.patientAuth.saveProfile(p); })
+            .then(function(){ busy=false; tell(); },function(e){ busy=false; if(me()) tell(); throw e; });
+        },
+        signIn:function(user,pass){ return ver(user).then(function(v){ return auth().signInWithEmailAndPassword(mail(user,v),pass); }); },
+        signOut:function(){ return auth().signOut(); },
+        changePass:function(old,pass){ var u=me(); return u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,old)).then(function(){ return u.updatePassword(pass); }); },
+        bookings:function(){ return bookingsOf(me().uid).then(function(q){ return q.docs.map(function(d){ try{ return JSON.parse(d.data().value); }catch(e){ return null; } }).filter(Boolean); }); },
+        claim:function(code,value){ return kv.doc(enc("bookings:"+code)).update({value:value,owner:me().uid}); },
+        report:function(t){ return db.collection("results").doc(t).get().then(function(s){ return s.exists?JSON.parse(s.data().data):null; }); },
+        // للمختبر فقط
+        all:function(){ return db.collection("patients").get().then(function(q){ return q.docs.map(function(d){ var x=d.data(); x.uid=d.id; return x; }); }); },
+        resetPass:function(p,pass){
+          var app=firebase.initializeApp(cfg,"reset"+Date.now()), uid, v;
+          function make(n){ return app.auth().createUserWithEmailAndPassword(mail(p.user,n),pass).then(function(c){ uid=c.user.uid; v=n; },function(e){ if(e.code==="auth/email-already-in-use"&&n<60) return make(n+1); throw e; }); }
+          return app.auth().setPersistence("none").then(function(){ return ver(p.user); }).then(function(n){ return make(n+1); })
+            .then(function(){ return bookingsOf(p.uid); })
+            .then(function(q){
+              if(q.docs.length>480) throw new Error("too many");
+              var b=db.batch(), d={name:p.name,phone:p.phone,user:p.user,links:p.links||[],createdAt:p.createdAt||""};
+              q.docs.forEach(function(x){ b.update(x.ref,{owner:uid}); });
+              b.set(db.collection("patients").doc(uid),d); b.set(db.collection("logins").doc(p.user),{v:v}); b.delete(db.collection("patients").doc(p.uid));
+              return b.commit();
+            }).then(function(){ app.delete(); return uid; },function(e){ app.delete(); throw e; });
+        },
+        remove:function(p){
+          return bookingsOf(p.uid).then(function(q){
+            if(q.docs.length>480) throw new Error("too many");
+            var b=db.batch();
+            q.docs.forEach(function(x){ var o={}; try{ o=JSON.parse(x.data().value); }catch(e){} delete o.acct; b.update(x.ref,{owner:firebase.firestore.FieldValue.delete(),value:JSON.stringify(o)}); });
+            b.delete(db.collection("patients").doc(p.uid)); return b.commit();
+          });
+        }
+      };
+    })();
   }catch(e){
     var el=document.getElementById("err");if(el){el.style.display="block";el.textContent="خطأ في تهيئة قاعدة البيانات:\n"+(e&&e.message?e.message:e);}
   }
@@ -1224,13 +1283,13 @@ var {
 } = window.Lucide;
 const memStore = {};
 const hasStorage = typeof window !== "undefined" && window.storage;
-async function sset(key, value) {
+async function sset(key, value, owner) {
   const v = JSON.stringify(value);
   memStore[key] = v;
   if (!hasStorage) return true;
   try {
     await Promise.race([
-      window.storage.set(key, v, true),
+      window.storage.set(key, v, owner || ""),
       new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 2e4))
     ]);
     return true;
@@ -1403,9 +1462,10 @@ const NOTIFY_ERR = {
 // ntfy يمنع الإرسال من صفحات المواقع، لذلك يتم الإرسال عبر سيرفر المختبر الوسيط
 async function notifyStaff(kind, id) {
   let msg = "";
+  const t = window.patientAuth ? await window.patientAuth.token() : "";
   for (let i = 0; i < 2; i++) {
     try {
-      const res = await withTimeout(fetch(NOTIFY_URL, { method: "POST", keepalive: true, body: JSON.stringify({ kind, id: id || "" }) }), 2e4, "الإرسال");
+      const res = await withTimeout(fetch(NOTIFY_URL, { method: "POST", keepalive: true, body: JSON.stringify({ kind, id: id || "", t }) }), 2e4, "الإرسال");
       const out = await res.json();
       if (out.ok) return { ok: true, msg: "" };
       return { ok: false, msg: NOTIFY_ERR[out.error] || "لم يُرسل الإشعار (" + (out.error || res.status) + ")." };
@@ -1798,10 +1858,10 @@ async function genUniqueCode() {
   for (let i = 0; i < 6; i++) {
     const c = genCode();
     try {
-      const taken = await sget("bookings:" + c);
+      const taken = await withTimeout(window.storage.get("bookings:" + c, true), 2e4, "القراءة");
       if (!taken) return c;
     } catch (e) {
-      return c;
+      if (!denied(e)) return c;
     }
   }
   return genCode() + genCode().slice(-2);
@@ -2277,6 +2337,7 @@ const TIMES = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "1
 const HOURS_TEXT = "الدوام 8 صباحاً – 5 مساءً، والجمعة مغلق";
 const LOGO = '<path fill="var(--l1)" fill-rule="evenodd" d="M712.8 44.0C812.4 166.2 899.4 362.1 848.6 544.5C804.4 703.2 717.3 750.9 623.7 880.2C527.7 1012.8 480.7 1184.6 699.8 1331.5C739.7 1322.0 481.5 1367.2 326.5 1168.0C310.1 1147.0 167.3 956.4 312.7 734.1C356.2 667.6 411.9 641.5 535.7 487.9C671.5 319.2 735.0 155.2 712.8 44.0ZM327.7 794.0C314.6 920.0 321.2 1050.0 374.3 1147.0C258.2 1060.0 271.2 900.0 327.7 794.0Z"/><path fill="var(--l2)" d="M583.7 1144.0 L886.4 1144.0 L896.2 1217.0 L733.5 1217.0C885.5 1297.3 984.0 1187.6 998.5 1170.6C1072.7 1083.5 1080.3 956.7 1016.6 871.0A69 69 0 0 0 1079.8 824.2C1122.0 875.5 1176.2 1011.7 1098.7 1162.6C1051.4 1254.5 953.2 1321.6 848.9 1324.8C723.5 1328.6 619.6 1246.0 583.7 1144.0Z"/><g transform="rotate(-49.5 950 750)" fill="var(--l3)"><rect x="669" y="733" width="52" height="66" rx="5"/><path d="M741 700H1107a14 14 0 0 1 14 14V733H1218V732a14 14 0 0 1 14-9h12a15 15 0 0 1 15 15v72a15 15 0 0 1-15 15h-12a14 14 0 0 1-14-13H1121v12a14 14 0 0 1-14 14H1021.8A69 69 0 1 0 884.2 838H741a14 14 0 0 1-14-14V714a14 14 0 0 1 14-14z"/></g><circle cx="1014.5" cy="802" r="52" fill="var(--l4)"/><circle cx="681.4" cy="992" r="28.500" fill="var(--l4)"/><circle cx="631.5" cy="1049" r="23.500" fill="var(--l4)"/><circle cx="685.7" cy="1094" r="20" fill="var(--l4)"/>';
 const SHAPES = {
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.700 3.800-7 8-7s7.200 2.300 8 7"/>',
   home: '<path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5"/>',
   cal: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',
   lab: '<path d="M9 3h6M10 3v6L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9"/>',
@@ -2595,6 +2656,7 @@ ${link}
   if (st === "ready" && !b.hasResult && !b.resultFile) return hi + "نتيجتك جاهزة ✅\nبتقدر تستلمها من المختبر.\n" + settings.hours + `
 
 رمز الحجز: ${b.code}`;
+  if (st === "ready" && b.acct) return hi + "نتيجتك جاهزة ✅\nادخل بحسابك من الرابط وبتلاقيها بصفحتك:" + end;
   if (st === "ready") return hi + "نتيجتك جاهزة ✅\nاضغط الرابط وبتفتح مباشرة، بدون ما تكتب إشي:" + end;
   const ask = b.quoted && !b.priceOk, d = discOf(b), notes = items.filter((i) => isPrep(i.note)).map((i) => shortName(i.name) + ": " + i.note).join("\n");
   return hi + (b.quoted ? "راجعنا روشتتك، وهاي الفحوصات المطلوبة:\n" : "هاي تفاصيل حجزك:\n") + items.map((i) => `• ${lineName(i)}: ${i.price} ₪`).join("\n") + (d ? `
@@ -2688,6 +2750,8 @@ function CodeForm({ value, onGo, busy }) {
   const [msg, setMsg] = useState("");
   const inp = React.useRef(null);
   const take = (text) => {
+    const rep = reportToken(text);
+    if (rep) return location.assign(reportUrl(rep));
     const c = codeIn(text);
     if (!c) return setMsg("ما لقينا رمز حجز بالنص اللي نسخته. انسخ رسالة المختبر كاملة والصقها هون.");
     setMsg("");
@@ -2707,10 +2771,11 @@ function CodeForm({ value, onGo, busy }) {
   return /* @__PURE__ */ React.createElement("form", { className: "col", style: { gap: 10 }, onSubmit: (e) => {
     e.preventDefault();
     setMsg("");
+    if (reportToken(v)) return location.assign(reportUrl(reportToken(v)));
     onGo(codeIn(v) || v);
   } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { className: "in num", style: { flex: 1 }, "aria-label": "رمز الحجز", placeholder: "LAB-XXXXX", autoCapitalize: "characters", autoCorrect: "off", spellCheck: false, value: v, ref: inp, onChange: (e) => setV(e.target.value), onPaste: (e) => {
     const t = e.clipboardData && e.clipboardData.getData("text");
-    if (t && codeIn(t)) {
+    if (t && (reportToken(t) || codeIn(t))) {
       e.preventDefault();
       take(t);
     }
@@ -2748,7 +2813,7 @@ function Quote({ b, onChange, onAsk }) {
     if (r.b) onChange(r.b);
   } }, busy ? "جارٍ الإرسال..." : "موافق"), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => onAsk(b) }, "عندي سؤال")));
 }
-function HomePage({ go, mine, setMine, onAsk, settings }) {
+function HomePage({ go, mine, setMine, onAsk, settings, acct }) {
   const [b, setB] = useState(null);
   const [wait, setWait] = useState(!!mine);
   useEffect(() => {
@@ -2770,7 +2835,7 @@ function HomePage({ go, mine, setMine, onAsk, settings }) {
     };
   }, [mine]);
   const ended = b && (b.status === "cancelled" || b.status === "ready");
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "row s mob", style: { gap: 14 } }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 1 } }, /* @__PURE__ */ React.createElement("span", { className: "b", style: { fontSize: 20, fontWeight: 700 } }, settings.labName), /* @__PURE__ */ React.createElement("span", { className: "m" }, settings.hours))), /* @__PURE__ */ React.createElement("div", { className: "cols" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { className: "t1", style: { fontSize: 29 } }, "بماذا نساعدك اليوم؟"), /* @__PURE__ */ React.createElement("button", { className: "big", onClick: () => go("book") }, /* @__PURE__ */ React.createElement("span", { className: "col" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 21, fontWeight: 700 } }, "اضغط هنا لبدء الحجز"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, opacity: 0.88 } }, "اختر الفحص، ثم الموعد، ثم أكّد")), /* @__PURE__ */ React.createElement(Ic, { k: "cal" })), mine && wait && /* @__PURE__ */ React.createElement("div", { className: "sk" }), mine && b && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "فحصك الحالي"), /* @__PURE__ */ React.createElement("span", { className: "m ltr" }, b.code)), /* @__PURE__ */ React.createElement(Quote, { b, onChange: setB, onAsk }), /* @__PURE__ */ React.createElement(Track, { b }), b.status === "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("result", b.code) }, "افتح النتيجة"), b.status !== "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => go("result", b.code) }, "تفاصيل الحجز"), ended && /* @__PURE__ */ React.createElement("button", { className: "lnk", onClick: () => {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "row s mob", style: { gap: 14 } }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 1 } }, /* @__PURE__ */ React.createElement("span", { className: "b", style: { fontSize: 20, fontWeight: 700 } }, settings.labName), /* @__PURE__ */ React.createElement("span", { className: "m" }, settings.hours)), /* @__PURE__ */ React.createElement("button", { className: "btn o acb", onClick: () => go("acc") }, /* @__PURE__ */ React.createElement(Ic, { k: "user" }), acct && acct.p ? acct.p.name.split(" ")[0].slice(0, 10) : "دخول")), /* @__PURE__ */ React.createElement("div", { className: "cols" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { className: "t1", style: { fontSize: 29 } }, "بماذا نساعدك اليوم؟"), /* @__PURE__ */ React.createElement("button", { className: "big", onClick: () => go("book") }, /* @__PURE__ */ React.createElement("span", { className: "col" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 21, fontWeight: 700 } }, "اضغط هنا لبدء الحجز"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, opacity: 0.88 } }, "اختر الفحص، ثم الموعد، ثم أكّد")), /* @__PURE__ */ React.createElement(Ic, { k: "cal" })), mine && wait && /* @__PURE__ */ React.createElement("div", { className: "sk" }), mine && b && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "فحصك الحالي"), /* @__PURE__ */ React.createElement("span", { className: "m ltr" }, b.code)), /* @__PURE__ */ React.createElement(Quote, { b, onChange: setB, onAsk }), /* @__PURE__ */ React.createElement(Track, { b }), b.status === "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("result", b.code) }, "افتح النتيجة"), b.status !== "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => go("result", b.code) }, "تفاصيل الحجز"), ended && /* @__PURE__ */ React.createElement("button", { className: "lnk", onClick: () => {
     setMine("");
     setB(null);
   } }, "إخفاء من الرئيسية")), /* @__PURE__ */ React.createElement("div", { className: "note o2" }, /* @__PURE__ */ React.createElement(Ic, { k: "home" }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, "سحب منزلي مجاني"), " داخل دير البلح، من المعسكر إلى البلد"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "card o1" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "استعلم عن نتيجتك"), /* @__PURE__ */ React.createElement(CodeForm, { onGo: (v) => go("result", v) })), /* @__PURE__ */ React.createElement("div", { className: "col o3", style: { gap: 0, borderTop: "1px solid var(--line)", paddingTop: 8 } }, settings.phones.map((p) => /* @__PURE__ */ React.createElement("a", { key: p, className: "ct", href: "tel:" + p }, /* @__PURE__ */ React.createElement(Ic, { k: "tel" }), /* @__PURE__ */ React.createElement("span", { className: "ltr" }, p))), /* @__PURE__ */ React.createElement("div", { className: "ct" }, /* @__PURE__ */ React.createElement(Ic, { k: "pin" }), /* @__PURE__ */ React.createElement("span", null, settings.address)), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { alignSelf: "center", marginTop: 6 }, onClick: () => go("staff") }, "دخول الموظفين")))));
@@ -2815,10 +2880,11 @@ function CopyCode({ code }) {
   }, () => {
   }) }, ok ? "✓ انتسخ الرمز" : "انسخ الرمز");
 }
-function DonePage({ b, go, onInvoice }) {
-  return /* @__PURE__ */ React.createElement("div", { className: "done" }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("div", { className: "ck" }, /* @__PURE__ */ React.createElement(Ic, { k: "ok" })), /* @__PURE__ */ React.createElement("h1", { className: "t1", style: { textAlign: "center" } }, "تم حجزك"), /* @__PURE__ */ React.createElement("p", { className: "m", style: { textAlign: "center" } }, "احفظ الرمز لتستعلم عن نتيجتك"), /* @__PURE__ */ React.createElement("div", { className: "code" }, b.code), /* @__PURE__ */ React.createElement(CopyCode, { code: b.code }), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "الموعد"), /* @__PURE__ */ React.createElement("b", null, dayName(b.date), "، ", b.time)), /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "الإجمالي"), /* @__PURE__ */ React.createElement("b", null, needsPrice(b) ? "بعد مراجعة الروشتة" : b.total + " ₪")), b.pointsEarned > 0 && /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "نقاط بعد الدفع"), /* @__PURE__ */ React.createElement("b", null, b.pointsEarned))), /* @__PURE__ */ React.createElement(Notes, { items: linesOf(b) }), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("home") }, "تابع فحصك"), !needsPrice(b) && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: onInvoice }, "الفاتورة: حفظ صورة أو PDF"));
+function DonePage({ b, go, onInvoice, acct }) {
+  return /* @__PURE__ */ React.createElement("div", { className: "done" }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("div", { className: "ck" }, /* @__PURE__ */ React.createElement(Ic, { k: "ok" })), /* @__PURE__ */ React.createElement("h1", { className: "t1", style: { textAlign: "center" } }, "تم حجزك"), /* @__PURE__ */ React.createElement("p", { className: "m", style: { textAlign: "center" } }, b.acct ? "انحفظ بحسابك، وبتلاقيه بصفحتك" : "احفظ الرمز لتستعلم عن نتيجتك"), /* @__PURE__ */ React.createElement("div", { className: "code" }, b.code), /* @__PURE__ */ React.createElement(CopyCode, { code: b.code }), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "الموعد"), /* @__PURE__ */ React.createElement("b", null, dayName(b.date), "، ", b.time)), /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "الإجمالي"), /* @__PURE__ */ React.createElement("b", null, needsPrice(b) ? "بعد مراجعة الروشتة" : b.total + " ₪")), b.pointsEarned > 0 && /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "نقاط بعد الدفع"), /* @__PURE__ */ React.createElement("b", null, b.pointsEarned))), /* @__PURE__ */ React.createElement(Notes, { items: linesOf(b) }), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go(b.acct ? "acc" : "home") }, "تابع فحصك"), !acct && window.patientAuth && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => go("acc", "up") }, "اعمل حساب واحفظ نتائجك فيه (اختياري)"), !needsPrice(b) && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: onInvoice }, "الفاتورة: حفظ صورة أو PDF"));
 }
-function ResultPage({ code, mine, setMine, onAsk, onInvoice }) {
+function ResultPage({ code, mine, setMine, onAsk, onInvoice, go, acct, reload }) {
+  const [lock, setLock] = useState(false);
   const [b, setB] = useState(null);
   const [miss, setMiss] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -2831,16 +2897,18 @@ function ResultPage({ code, mine, setMine, onAsk, onInvoice }) {
     const c = cleanCode(raw), n = ++seq.current;
     setErr("");
     setMiss(false);
+    setLock(false);
     setMode("");
     if (c.length < 4) return setErr("اكتب رمز الحجز كما وصلك.");
     setBusy(true);
     setB(null);
-    let r = null, bad = false;
+    let r = null, bad = false, no = false;
     try {
       const g = await withTimeout(window.storage.get("bookings:LAB-" + c, true), 2e4, "القراءة");
       r = g && JSON.parse(g.value);
     } catch (e) {
-      bad = true;
+      no = denied(e);
+      bad = !no;
     }
     if (r && r.hasResult && !r.resultFile && r.resultChunks) {
       const data = await loadResultChunks(r.code, r.resultChunks).catch(() => "");
@@ -2849,9 +2917,12 @@ function ResultPage({ code, mine, setMine, onAsk, onInvoice }) {
     if (n !== seq.current) return;
     setBusy(false);
     setB(r);
-    if (bad) setErr("ما قدرنا نوصل للمختبر. تأكد من الإنترنت وجرّب مرة ثانية.");
+    if (no) {
+      setLock(true);
+      if (mine === "LAB-" + c) setMine("");
+    } else if (bad) setErr("ما قدرنا نوصل للمختبر. تأكد من الإنترنت وجرّب مرة ثانية.");
     else if (!r) setMiss(true);
-    else if (!mine) setMine(r.code);
+    else if (!mine && !r.acct) setMine(r.code);
   };
   useEffect(() => {
     if (code || mine) find(code || mine);
@@ -2873,9 +2944,10 @@ function ResultPage({ code, mine, setMine, onAsk, onInvoice }) {
     if (!ok) return setErr(SAVE_ERR);
     setMode("");
     setB({ ...cur, ...ch });
+    if (cur.acct) reload();
   };
   const st = b && normStatus(b.status);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "نتيجتي" }), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "اكتب رمز الحجز، أو الصق رسالة المختبر كاملة وبنطلع الرمز منها"), /* @__PURE__ */ React.createElement(CodeForm, { key: code || mine, value: code || mine, onGo: find, busy })), miss && /* @__PURE__ */ React.createElement("p", { className: "err" }, "ما في حجز بهذا الرمز. تأكد منه، أو اتصل بالمختبر."), err && /* @__PURE__ */ React.createElement("p", { className: "err" }, err), b && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, b.name), /* @__PURE__ */ React.createElement("span", { className: "m ltr" }, b.code)), /* @__PURE__ */ React.createElement("p", { className: "m" }, dayName(b.date), "، ", b.time, b.homeCollection ? "، سحب منزلي" : ""), /* @__PURE__ */ React.createElement(Quote, { b, onChange: setB, onAsk }), /* @__PURE__ */ React.createElement(Track, { b }), st === "ready" && (b.resultFile ? /* @__PURE__ */ React.createElement(React.Fragment, null, b.resultKind === "image" && /* @__PURE__ */ React.createElement("img", { src: b.resultFile, alt: "النتيجة", style: { width: "100%", borderRadius: 12, border: "1px solid var(--line)" } }), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => openDataFile(b.resultFile, b.resultName, false) }, "افتح النتيجة"), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { minHeight: 52 }, onClick: () => openDataFile(b.resultFile, b.resultName, true) }, "تحميل"))) : /* @__PURE__ */ React.createElement("p", { className: "note" }, b.hasResult ? "ما قدرنا نحمّل الملف. اضغط «عرض» مرة ثانية." : "نتيجتك جاهزة، وبتقدر تستلمها من المختبر.")), !needsPrice(b) && (!b.quoted || b.priceOk) && /* @__PURE__ */ React.createElement(Lines, { items: linesOf(b), disc: discOf(b), label: discLabel(b), total: totalOf(b) }), st === "booked" && /* @__PURE__ */ React.createElement(Notes, { items: linesOf(b) }), !needsPrice(b) && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => onInvoice(b) }, "الفاتورة: حفظ صورة أو PDF"), st === "booked" && mode === "" && /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "نتيجتي", onBack: acct ? () => go("acc") : null }), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "اكتب رمز الحجز، أو الصق رسالة المختبر كاملة وبنطلع الرمز منها"), /* @__PURE__ */ React.createElement(CodeForm, { key: code || mine, value: code || mine, onGo: find, busy })), lock && /* @__PURE__ */ React.createElement("div", { className: "note c" }, /* @__PURE__ */ React.createElement("b", null, "هذا الحجز محمي بحساب"), /* @__PURE__ */ React.createElement("span", null, acct ? "وهو محفوظ بحساب ثاني غير حسابك." : "ادخل باسم المستخدم وكلمة السر لتشوف النتيجة."), !acct && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("acc") }, "دخول")), miss && /* @__PURE__ */ React.createElement("p", { className: "err" }, "ما في حجز بهذا الرمز. تأكد منه، أو اتصل بالمختبر."), err && /* @__PURE__ */ React.createElement("p", { className: "err" }, err), b && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, b.name), /* @__PURE__ */ React.createElement("span", { className: "m ltr" }, b.code)), /* @__PURE__ */ React.createElement("p", { className: "m" }, dayName(b.date), "، ", b.time, b.homeCollection ? "، سحب منزلي" : ""), /* @__PURE__ */ React.createElement(Quote, { b, onChange: setB, onAsk }), /* @__PURE__ */ React.createElement(Track, { b }), st === "ready" && (b.resultFile ? /* @__PURE__ */ React.createElement(React.Fragment, null, b.resultKind === "image" && /* @__PURE__ */ React.createElement("img", { src: b.resultFile, alt: "النتيجة", style: { width: "100%", borderRadius: 12, border: "1px solid var(--line)" } }), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => openDataFile(b.resultFile, b.resultName, false) }, "افتح النتيجة"), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { minHeight: 52 }, onClick: () => openDataFile(b.resultFile, b.resultName, true) }, "تحميل"))) : /* @__PURE__ */ React.createElement("p", { className: "note" }, b.hasResult ? "ما قدرنا نحمّل الملف. اضغط «عرض» مرة ثانية." : "نتيجتك جاهزة، وبتقدر تستلمها من المختبر.")), !needsPrice(b) && (!b.quoted || b.priceOk) && /* @__PURE__ */ React.createElement(Lines, { items: linesOf(b), disc: discOf(b), label: discLabel(b), total: totalOf(b) }), st === "booked" && /* @__PURE__ */ React.createElement(Notes, { items: linesOf(b) }), !needsPrice(b) && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => onInvoice(b) }, "الفاتورة: حفظ صورة أو PDF"), st === "booked" && mode === "" && /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => {
     setNd(b.date);
     setNt(b.time);
     setMode("time");
@@ -2913,6 +2985,234 @@ function AskPage({ start }) {
     setF({ ...f, m: "" });
   } }, "استفسار ثاني"));
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "استفسار" }), /* @__PURE__ */ React.createElement("label", { className: "f" }, "الاسم", /* @__PURE__ */ React.createElement("input", { className: "in", autoComplete: "name", value: f.n, onChange: put("n") })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "رقم الجوال", /* @__PURE__ */ React.createElement("input", { className: "in num", inputMode: "tel", autoComplete: "tel", placeholder: "059xxxxxxx", value: f.p, onChange: put("p") }), /* @__PURE__ */ React.createElement("span", { className: "m" }, "بنتواصل معك عليه للرد")), /* @__PURE__ */ React.createElement("label", { className: "f" }, "سؤالك", /* @__PURE__ */ React.createElement("textarea", { className: "in", value: f.m, onChange: put("m") })), err && /* @__PURE__ */ React.createElement("p", { className: "err" }, err), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy, onClick: send }, busy ? "جارٍ الإرسال..." : "إرسال"));
+}
+const denied = (e) => !!e && /permission/i.test(String(e.code || e.message || ""));
+const cleanUser = (s) => latin(s).toLowerCase().trim();
+const badUser = (s) => /^[a-z0-9_]{4,20}$/.test(s) ? "" : "اسم المستخدم: من 4 إلى 20 خانة، حروف إنجليزية أو أرقام، بدون مسافات. بتقدر تكتب رقم جوالك.";
+const authErr = (e) => {
+  const c = String(e && e.code || "");
+  if (/email-already/.test(c)) return "اسم المستخدم محجوز. جرّب اسم ثاني.";
+  if (/invalid-cred|wrong-pass|user-not-found|invalid-login|invalid-email/.test(c)) return "اسم المستخدم أو كلمة السر غلط.";
+  if (/too-many/.test(c)) return "محاولات كثيرة. استنى شوي وجرّب مرة ثانية.";
+  if (/weak-pass/.test(c)) return "كلمة السر ضعيفة. اكتب 8 خانات أو أكثر.";
+  return "ما زبط الاتصال. تأكد من الإنترنت وجرّب مرة ثانية.";
+};
+const reportToken = (t) => (/r\.html\?(?:[^\s#]*&)?c=([a-f0-9]{16,64})/i.exec(String(t || "")) || [])[1] || "";
+const saveToken = (() => {
+  try {
+    const u = new URL(location.href), t = u.searchParams.get("save") || "";
+    if (!/^[a-f0-9]{16,64}$/i.test(t)) return "";
+    u.searchParams.delete("save");
+    history.replaceState(null, "", u.pathname + u.search);
+    return t;
+  } catch (e) {
+    return "";
+  }
+})();
+function PassField({ label, value, onChange, hint, auto }) {
+  const [show, setShow] = useState(false);
+  return /* @__PURE__ */ React.createElement("label", { className: "f" }, label, /* @__PURE__ */ React.createElement("span", { style: { position: "relative", display: "block" } }, /* @__PURE__ */ React.createElement("input", { className: "in num", style: { paddingLeft: 76 }, type: show ? "text" : "password", autoComplete: auto, autoCapitalize: "none", autoCorrect: "off", spellCheck: false, value, onChange: (e) => onChange(latin(e.target.value)) }), /* @__PURE__ */ React.createElement("button", { type: "button", className: "eye", onClick: (e) => {
+    e.preventDefault();
+    setShow(!show);
+  } }, show ? "إخفاء" : "إظهار")), hint && /* @__PURE__ */ React.createElement("span", { className: "m" }, hint));
+}
+function SignPage({ settings, first }) {
+  const [tab, setTab] = useState(first || "in");
+  const [f, setF] = useState({ name: "", phone: "", user: "", pass: "" });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const put = (k) => (e) => {
+    setErr("");
+    setF({ ...f, [k]: e.target.value });
+  };
+  const send = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const user = cleanUser(f.user), up = tab === "up";
+    const e = up && !f.name.trim() ? "اكتب اسمك الكامل" : up && !okPhone(f.phone) ? "اكتب رقم جوال صحيح" : badUser(user) || (!f.pass ? "اكتب كلمة السر" : up && f.pass.length < 8 ? "كلمة السر لازم تكون 8 خانات أو أكثر" : isOffline() || !window.patientAuth ? authErr() : "");
+    if (e) return setErr(e);
+    setBusy(true);
+    try {
+      if (up) await withTimeout(window.patientAuth.signUp(user, f.pass, { name: f.name.trim().slice(0, 80), phone: latin(f.phone).trim().slice(0, 20), user, links: [], createdAt: (/* @__PURE__ */ new Date()).toISOString() }), 3e4, "التسجيل");
+      else await withTimeout(window.patientAuth.signIn(user, f.pass), 3e4, "الدخول");
+    } catch (x) {
+      setErr(authErr(x));
+      setBusy(false);
+    }
+  };
+  const wa = `مرحباً، نسيت كلمة سر حسابي على موقع ${settings.labName}.
+اسم المستخدم: ${cleanUser(f.user) || "..."}
+الاسم: `;
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "tabs two" }, [["in", "دخول"], ["up", "حساب جديد"]].map(([k, l]) => /* @__PURE__ */ React.createElement("button", { key: k, className: tab === k ? "on" : "", onClick: () => {
+    setTab(k);
+    setErr("");
+    setForgot(false);
+  } }, l))), /* @__PURE__ */ React.createElement("p", { className: "m" }, tab === "up" ? "الحساب اختياري. بيجمعلك نتائجك وحجوزاتك بمكان واحد، وما بتنفتح إلا بكلمة سرك." : "بدون حساب؟ بتقدر تشوف نتيجتك بالرمز من صفحة «نتيجتي»."), /* @__PURE__ */ React.createElement("form", { className: "col", style: { gap: 14 }, onSubmit: send }, tab === "up" && /* @__PURE__ */ React.createElement("label", { className: "f" }, "الاسم الكامل", /* @__PURE__ */ React.createElement("input", { className: "in", autoComplete: "name", value: f.name, onChange: put("name") })), tab === "up" && /* @__PURE__ */ React.createElement("label", { className: "f" }, "رقم الجوال", /* @__PURE__ */ React.createElement("input", { className: "in num", inputMode: "tel", autoComplete: "tel", placeholder: "059xxxxxxx", value: f.phone, onChange: put("phone") })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "اسم المستخدم", /* @__PURE__ */ React.createElement("input", { className: "in num", autoComplete: "username", autoCapitalize: "none", autoCorrect: "off", spellCheck: false, value: f.user, onChange: put("user") }), tab === "up" && /* @__PURE__ */ React.createElement("span", { className: "m" }, "حروف إنجليزية أو أرقام، وبتقدر تكتب رقم جوالك")), /* @__PURE__ */ React.createElement(PassField, { label: "كلمة السر", auto: tab === "up" ? "new-password" : "current-password", value: f.pass, onChange: (v) => {
+    setErr("");
+    setF({ ...f, pass: v });
+  }, hint: tab === "up" ? "8 خانات أو أكثر. لا تعطيها لحدا." : "" }), err && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, err), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy }, busy ? "لحظة..." : tab === "up" ? "أنشئ حسابي" : "دخول")), tab === "in" && !forgot && /* @__PURE__ */ React.createElement("button", { className: "lnk", onClick: () => setForgot(true) }, "نسيت كلمة السر"), forgot && /* @__PURE__ */ React.createElement("div", { className: "note c" }, /* @__PURE__ */ React.createElement("span", null, "ابعتلنا واتساب من رقمك المسجّل عنا. بنتأكد إنك صاحب الحساب وبنعطيك كلمة سر جديدة."), /* @__PURE__ */ React.createElement(WaPair, { phone: settings.phones[0], text: wa })));
+}
+function FinishProfile({ onDone }) {
+  const [f, setF] = useState({ name: "", phone: "", user: "" });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    const user = cleanUser(f.user), e = !f.name.trim() ? "اكتب اسمك الكامل" : !okPhone(f.phone) ? "اكتب رقم جوال صحيح" : badUser(user);
+    if (e) return setErr(e);
+    setBusy(true);
+    try {
+      await withTimeout(window.patientAuth.saveProfile({ name: f.name.trim().slice(0, 80), phone: latin(f.phone).trim().slice(0, 20), user, links: [], createdAt: (/* @__PURE__ */ new Date()).toISOString() }), 2e4, "الحفظ");
+      onDone();
+    } catch (x) {
+      setErr(authErr(x));
+      setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", null, "ضايل نكمّل بياناتك:"), /* @__PURE__ */ React.createElement("label", { className: "f" }, "الاسم الكامل", /* @__PURE__ */ React.createElement("input", { className: "in", value: f.name, onChange: (e) => setF({ ...f, name: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "رقم الجوال", /* @__PURE__ */ React.createElement("input", { className: "in num", inputMode: "tel", value: f.phone, onChange: (e) => setF({ ...f, phone: e.target.value }) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "اسم المستخدم اللي دخلت فيه", /* @__PURE__ */ React.createElement("input", { className: "in num", autoCapitalize: "none", value: f.user, onChange: (e) => setF({ ...f, user: e.target.value }) })), err && /* @__PURE__ */ React.createElement("p", { className: "err" }, err), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy, onClick: save }, busy ? "جارٍ الحفظ..." : "حفظ"));
+}
+const isoDay = (s) => /^\d{4}-\d\d-\d\d/.test(String(s || "")) ? String(s).slice(0, 10) : "";
+const testsLine = (b) => needsPrice(b) ? "روشتة" : linesOf(b).map((t) => t.isOffer || t.isPackage ? lineName(t) : shortName(t.name)).join("، ");
+const nextOf = (list) => list.filter((b) => b.status !== "cancelled" && normStatus(b.status) !== "ready").sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0] || null;
+function AccountPage({ acct, reload, go, mine, setMine, onAsk, settings, pend, setPend, first }) {
+  const [v, setV] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ok, setOk] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false);
+  const [pw, setPw] = useState(null);
+  const [points, setPoints] = useState(null);
+  const p = acct && acct.p, list = acct && acct.list || [];
+  useEffect(() => {
+    let live = true;
+    if (p) sget("points:" + p.phone).then((r) => live && setPoints(r));
+    return () => {
+      live = false;
+    };
+  }, [p && p.phone]);
+  if (acct === void 0) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "حسابي" }), /* @__PURE__ */ React.createElement("div", { className: "sk" }), /* @__PURE__ */ React.createElement("div", { className: "sk" }));
+  if (!acct) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "حسابي", onBack: () => go("home") }), pend && /* @__PURE__ */ React.createElement("div", { className: "note" }, /* @__PURE__ */ React.createElement(Ic, { k: "doc" }), /* @__PURE__ */ React.createElement("span", null, "ادخل بحسابك أو اعمل حساب جديد، وبنحفظلك النتيجة فيه.")), /* @__PURE__ */ React.createElement(SignPage, { settings, first: first || (pend ? "up" : "in") }));
+  if (acct.err) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "حسابي" }), /* @__PURE__ */ React.createElement("p", { className: "err" }, "ما قدرنا نحمّل حسابك. تأكد من الإنترنت."), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: reload }, "جرّب مرة ثانية"));
+  const out = async () => {
+    setMine("");
+    try {
+      await window.patientAuth.signOut();
+    } catch (e) {
+    }
+    location.replace(location.pathname);
+  };
+  if (!p) return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "حسابي", side: /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { width: "auto", padding: "0 16px" }, onClick: out }, "خروج") }), /* @__PURE__ */ React.createElement(FinishProfile, { onDone: reload }));
+  const links = p.links || [];
+  const add = async (text) => {
+    if (busy) return;
+    setMsg("");
+    setOk("");
+    const t = reportToken(text) || (/^[a-f0-9]{16,64}$/i.test(text) ? text : ""), code = t ? "" : codeIn(text);
+    if (!t && !code) return setMsg("ما لقينا رمز. انسخ رسالة المختبر كاملة والصقها هون.");
+    if (t ? links.some((l) => l.t === t) : list.some((b) => b.code === code)) {
+      setPend("");
+      return setOk("موجودة بحسابك من قبل.");
+    }
+    setBusy(true);
+    try {
+      if (t) {
+        const d = await withTimeout(window.patientAuth.report(t), 2e4, "القراءة");
+        if (!d) throw { miss: 1 };
+        const o = d.order || {}, names = uniq((d.rows || []).map((r) => r.test || r.testName || r.category || "")).slice(0, 4).join("، ");
+        await withTimeout(window.patientAuth.addLink({ t, d: isoDay(o.date), n: names || "نتيجة من المختبر", w: String((d.patient || {}).name || "").slice(0, 80) }), 2e4, "الحفظ");
+      } else {
+        const r = await withTimeout(window.storage.get("bookings:" + code, true), 2e4, "القراءة");
+        if (!r) throw { miss: 1 };
+        await withTimeout(window.patientAuth.claim(code, JSON.stringify({ ...JSON.parse(r.value), acct: p.user })), 2e4, "الحفظ");
+        if (mine === code) setMine("");
+      }
+      setV("");
+      setPend("");
+      await reload();
+      setOk("✓ انحفظت بحسابك");
+    } catch (e) {
+      setMsg(e && e.miss ? "ما في نتيجة أو حجز بهذا الرمز. تأكد منه، أو اتصل بالمختبر." : denied(e) ? "هذا الحجز محفوظ بحساب ثاني. إذا هو إلك، تواصل مع المختبر." : authErr(e));
+    }
+    setBusy(false);
+  };
+  const setPass = async () => {
+    if (pw.b.length < 8) return setPw({ ...pw, e: "كلمة السر الجديدة لازم تكون 8 خانات أو أكثر" });
+    setPw({ ...pw, busy: true, e: "" });
+    try {
+      await withTimeout(window.patientAuth.changePass(pw.a, pw.b), 3e4, "التغيير");
+      setPw({ done: true });
+    } catch (e) {
+      const m = authErr(e);
+      setPw({ ...pw, busy: false, e: /غلط/.test(m) ? "كلمة السر الحالية غلط." : m });
+    }
+  };
+  const next = nextOf(list), sorted = [...list].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const res = [...sorted.filter((b) => normStatus(b.status) === "ready" && b.status !== "cancelled").map((b) => ({ k: b.code, d: b.date, n: testsLine(b), go: () => go("result", b.code), s: b.hasResult ? "" : "استلام من المختبر" })), ...links.map((l) => ({ k: l.t, d: l.d, n: l.n, s: l.w && l.w !== p.name ? l.w : "", go: () => window.open(reportUrl(l.t), "_blank") }))].sort((a, b) => String(b.d).localeCompare(String(a.d)));
+  const line = (k, t, d, side, tap) => /* @__PURE__ */ React.createElement("button", { key: k, onClick: tap }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0 } }, /* @__PURE__ */ React.createElement("b", null, t), /* @__PURE__ */ React.createElement("span", { className: "m" }, d)), /* @__PURE__ */ React.createElement("span", { className: "row s", style: { gap: 8, flex: "none", color: "var(--mut)" } }, side, /* @__PURE__ */ React.createElement(Ic, { k: "go" })));
+  const hist = all ? sorted : sorted.slice(0, 5);
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0 } }, /* @__PURE__ */ React.createElement("h1", { className: "t1" }, "أهلاً ", p.name.split(" ")[0]), /* @__PURE__ */ React.createElement("span", { className: "m ltr", style: { textAlign: "right" } }, p.user)), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { width: "auto", padding: "0 16px" }, onClick: out }, "خروج")), pend && /* @__PURE__ */ React.createElement("div", { className: "note c" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, "نتيجة جاهزة للحفظ"), /* @__PURE__ */ React.createElement("br", null), "بدك تضيفها لحسابك؟"), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: busy, onClick: () => add(pend) }, busy ? "لحظة..." : "أضفها لحسابي"), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setPend("") }, "لا")), !pend && mine && !list.some((b) => b.code === mine) && /* @__PURE__ */ React.createElement("div", { className: "note c" }, /* @__PURE__ */ React.createElement("span", null, "على هذا الجهاز حجز ", /* @__PURE__ */ React.createElement("b", { className: "ltr" }, mine), " مش محفوظ بحسابك."), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { background: "var(--bg)" }, disabled: busy, onClick: () => add(mine) }, "أضفه لحسابي")), ok && /* @__PURE__ */ React.createElement("p", { className: "ok b", role: "status" }, ok), msg && !v && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, msg), /* @__PURE__ */ React.createElement("div", { className: "cols" }, /* @__PURE__ */ React.createElement("div", null, next && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "حجزك القادم"), /* @__PURE__ */ React.createElement("b", null, dayName(next.date), "، ", next.time)), /* @__PURE__ */ React.createElement("p", null, testsLine(next)), /* @__PURE__ */ React.createElement(Quote, { b: next, onChange: reload, onAsk }), /* @__PURE__ */ React.createElement(Track, { b: next }), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => go("result", next.code) }, "تفاصيل الحجز")), points && Number(points.points) > 0 && /* @__PURE__ */ React.createElement("div", { className: "note" }, /* @__PURE__ */ React.createElement("span", { style: { color: "#b07a00", display: "flex" } }, /* @__PURE__ */ React.createElement(Ic, { k: "star" })), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, "نقاطك: ", points.points), points.points >= REDEEM_THRESHOLD ? `، وبتقدر تاخد خصم ${REDEEM_DISCOUNT}% بحجزك الجاي` : `، باقي ${REDEEM_THRESHOLD - points.points} لخصم ${REDEEM_DISCOUNT}%`)), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("book") }, "احجز فحص جديد")), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "card", style: { gap: 4 } }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "نتائجي"), res.length ? /* @__PURE__ */ React.createElement("div", { className: "list" }, res.map((r) => line(r.k, r.n, [r.d ? dayName(r.d, true) : "", r.s].filter(Boolean).join("، "), null, r.go))) : /* @__PURE__ */ React.createElement("p", { className: "m" }, "أول ما تجهز نتيجتك بتظهر هون.")), sorted.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "card", style: { gap: 4 } }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "كل حجوزاتي"), /* @__PURE__ */ React.createElement("div", { className: "list" }, hist.map((b) => line(b.code, dayName(b.date, true), testsLine(b), b.status === "cancelled" ? /* @__PURE__ */ React.createElement("span", { style: { color: "var(--bad)" } }, "ملغي") : needsPrice(b) ? null : /* @__PURE__ */ React.createElement("b", { style: { color: "var(--ink)" } }, totalOf(b), " ₪"), () => go("result", b.code)))), sorted.length > hist.length && /* @__PURE__ */ React.createElement("button", { className: "lnk", onClick: () => setAll(true) }, "اعرض الكل (", sorted.length, ")")), /* @__PURE__ */ React.createElement("form", { className: "card", onSubmit: (e) => {
+    e.preventDefault();
+    add(v.trim());
+  } }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "أضف نتيجة أو حجز قديم"), /* @__PURE__ */ React.createElement("span", { className: "m" }, "الصق رسالة المختبر كاملة، أو اكتب رمز الحجز"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React.createElement("input", { className: "in num", style: { flex: 1 }, "aria-label": "رمز الحجز أو رسالة المختبر", placeholder: "LAB-XXXXX", autoCapitalize: "characters", autoCorrect: "off", value: v, onChange: (e) => {
+    setMsg("");
+    setV(e.target.value);
+  } }), /* @__PURE__ */ React.createElement("button", { className: "btn", style: { width: "auto", minHeight: 50 }, disabled: busy || !v.trim() }, busy ? "لحظة..." : "أضف")), msg && v && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, msg)), !pw ? /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { alignSelf: "center" }, onClick: () => setPw({ a: "", b: "" }) }, "تغيير كلمة السر") : pw.done ? /* @__PURE__ */ React.createElement("p", { className: "ok b" }, "✓ تغيّرت كلمة السر") : /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "تغيير كلمة السر"), /* @__PURE__ */ React.createElement(PassField, { label: "كلمة السر الحالية", auto: "current-password", value: pw.a, onChange: (a) => setPw({ ...pw, a, e: "" }) }), /* @__PURE__ */ React.createElement(PassField, { label: "كلمة السر الجديدة", auto: "new-password", value: pw.b, onChange: (b) => setPw({ ...pw, b, e: "" }), hint: "8 خانات أو أكثر" }), pw.e && /* @__PURE__ */ React.createElement("p", { className: "err" }, pw.e), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: pw.busy, onClick: setPass }, pw.busy ? "لحظة..." : "حفظ"), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { minHeight: 52 }, onClick: () => setPw(null) }, "رجوع"))))));
+}
+const reportUrl = (t) => new URL("r.html?c=" + t, location.origin + location.pathname).href;
+function PatientsAdmin({ settings }) {
+  const [list, setList] = useState(null);
+  const [q, setQ] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState("");
+  const [got, setGot] = useState(null);
+  const load = async () => {
+    setErr("");
+    try {
+      setList((await withTimeout(window.patientAuth.all(), 3e4, "القراءة")).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))));
+    } catch (e) {
+      setErr(denied(e) ? "قواعد الحماية الجديدة لسا ما انحفظت بفايربيس." : authErr(e));
+    }
+  };
+  useEffect(() => {
+    load();
+  }, []);
+  const reset = async (p) => {
+    if (!window.confirm("كلمة سر جديدة لـ" + p.name + "؟\nتأكد أول إنه هو صاحب الحساب، لأنه اللي معه كلمة السر بيشوف كل نتائجه.")) return;
+    const n = new Uint32Array(1);
+    crypto.getRandomValues(n);
+    const pass = String(1e7 + n[0] % 9e7);
+    setBusy(p.uid);
+    setErr("");
+    try {
+      await withTimeout(window.patientAuth.resetPass(p, pass), 6e4, "التغيير");
+      setGot({ p, pass });
+      await load();
+    } catch (e) {
+      setErr(authErr(e));
+    }
+    setBusy("");
+  };
+  const del = async (p) => {
+    if (!window.confirm("حذف حساب " + p.name + "؟\nحجوزاته ونتائجه بتضل عندك، وبترجع تنفتح برمز الحجز.")) return;
+    setBusy(p.uid);
+    try {
+      await withTimeout(window.patientAuth.remove(p), 6e4, "الحذف");
+      await load();
+    } catch (e) {
+      setErr(authErr(e));
+    }
+    setBusy("");
+  };
+  if (!list) return err ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("p", { className: "err" }, err), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: load }, "جرّب مرة ثانية")) : /* @__PURE__ */ React.createElement("div", { className: "sk" });
+  const f = plain(q), shown = list.filter((p) => !f || plain(p.name + " " + p.phone + " " + p.user).includes(f));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { className: "in", type: "search", "aria-label": "بحث", placeholder: "اسم أو جوال أو اسم مستخدم", value: q, onChange: (e) => setQ(e.target.value) }), err && /* @__PURE__ */ React.createElement("p", { className: "err" }, err), !shown.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, list.length ? "ما في حساب بهذا الاسم" : "ما في حسابات بعد"), shown.map((p) => /* @__PURE__ */ React.createElement("div", { className: "card", key: p.uid }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0 } }, /* @__PURE__ */ React.createElement("b", null, p.name), /* @__PURE__ */ React.createElement("span", { className: "m ltr", style: { textAlign: "right" } }, p.user)), /* @__PURE__ */ React.createElement("a", { href: "tel:" + latin(p.phone), style: { color: "inherit", fontWeight: 700 } }, /* @__PURE__ */ React.createElement("span", { className: "ltr" }, p.phone))), p.createdAt && /* @__PURE__ */ React.createElement("span", { className: "m" }, "سجّل ", dayName(isoDay(p.createdAt), true)), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o", disabled: !!busy, onClick: () => reset(p) }, busy === p.uid ? "لحظة..." : "كلمة سر جديدة"), /* @__PURE__ */ React.createElement("button", { className: "btn o bad", disabled: !!busy, onClick: () => del(p) }, "حذف الحساب")))), got && /* @__PURE__ */ React.createElement(Sheet, { onClose: () => setGot(null) }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "كلمة سر جديدة لـ", got.p.name), /* @__PURE__ */ React.createElement("div", { className: "code" }, got.pass), /* @__PURE__ */ React.createElement("p", { className: "m", style: { textAlign: "center" } }, "القديمة وقفت. ابعتله الجديدة هلقيت، لأنها ما بتظهر مرة ثانية."), /* @__PURE__ */ React.createElement(WaPair, { phone: got.p.phone, text: `مرحباً ${got.p.name}، معك ${settings.labName}.
+هاي كلمة سر جديدة لحسابك:
+
+اسم المستخدم: ${got.p.user}
+كلمة السر: ${got.pass}
+
+ادخل من هون وغيّرها من صفحة حسابك:
+${siteUrl()}` }), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setGot(null) }, "إغلاق")));
 }
 async function readCfg(key) {
   for (let i = 0; ; i++) {
@@ -3349,7 +3649,7 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
   let last = "";
   const shown = filteredBookings.slice(0, limit);
   const refresh = /* @__PURE__ */ React.createElement("button", { className: "sq", onClick: load, "aria-label": "تحديث" }, /* @__PURE__ */ React.createElement(Ic, { k: "sync", style: refreshing ? { animation: "spin .9s linear infinite" } : void 0 }));
-  const SUB = { reminders: "التذكيرات", customers: "العملاء والنقاط", tests: "الفحوصات والأسعار", offers: "العروض", packages: "الباقات", settings: "الإعدادات" };
+  const SUB = { reminders: "التذكيرات", customers: "العملاء والنقاط", patients: "حسابات المرضى", tests: "الفحوصات والأسعار", offers: "العروض", packages: "الباقات", settings: "الإعدادات" };
   const go = (t) => {
     if (unsaved && !window.confirm("عندك تعديلات ما انحفظت. تطلع بدون حفظ؟")) return;
     setTab(t);
@@ -3377,6 +3677,7 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
 احجز موعدك أونلاين: ${siteUrl()}
 أو اتصل بنا: ${settings.phones[0]}` }), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => markReminded(b) }, "تم التذكير"))),
     customers: () => !customers.length ? /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في عملاء بعد") : customers.map((c) => /* @__PURE__ */ React.createElement("div", { className: "card", key: c.phone }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0 } }, /* @__PURE__ */ React.createElement("b", null, c.name || "بدون اسم"), /* @__PURE__ */ React.createElement("span", { className: "m ltr", style: { textAlign: "right" } }, c.phone)), /* @__PURE__ */ React.createElement("b", { style: { color: c.points >= REDEEM_THRESHOLD ? "var(--ok)" : "inherit", whiteSpace: "nowrap" } }, c.points, " نقطة")))),
+    patients: () => /* @__PURE__ */ React.createElement(PatientsAdmin, { settings }),
     tests: () => /* @__PURE__ */ React.createElement(Fresh, { key: "tests", load: reload.tests }, () => /* @__PURE__ */ React.createElement(PriceList, { tests, onSaved: onTestsSaved })),
     offers: () => /* @__PURE__ */ React.createElement(Fresh, { key: "offers", load: reload.offers }, () => /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved })),
     packages: () => /* @__PURE__ */ React.createElement(Fresh, { key: "packages", load: reload.packages }, () => /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved })),
@@ -3388,7 +3689,7 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
 }
 function Dock({ foot, empty, only, nav, cur, onNav }) {
   if (!foot && !nav) return null;
-  return /* @__PURE__ */ React.createElement("div", { className: "dock" }, foot && /* @__PURE__ */ React.createElement("div", { className: "foot" + (empty ? " empty" : "") }, foot), nav && /* @__PURE__ */ React.createElement("nav", { className: "nav" + (only ? " desk" : ""), "aria-label": "التنقل" }, nav.map(([k, l, i, n]) => /* @__PURE__ */ React.createElement("button", { key: k, "aria-current": k === cur ? "page" : void 0, onClick: () => onNav(k) }, /* @__PURE__ */ React.createElement(Ic, { k: i }), l, n > 0 && /* @__PURE__ */ React.createElement("em", null, n)))));
+  return /* @__PURE__ */ React.createElement("div", { className: "dock" }, foot && /* @__PURE__ */ React.createElement("div", { className: "foot" + (empty ? " empty" : "") }, foot), nav && /* @__PURE__ */ React.createElement("nav", { className: "nav" + (only ? " desk" : ""), "aria-label": "التنقل" }, nav.map(([k, l, i, n, c]) => /* @__PURE__ */ React.createElement("button", { key: k, className: c || "", "aria-current": k === cur ? "page" : void 0, onClick: () => onNav(k) }, /* @__PURE__ */ React.createElement(Ic, { k: i }), l, n > 0 && /* @__PURE__ */ React.createElement("em", null, n)))));
 }
 function Top({ settings, onHome }) {
   return /* @__PURE__ */ React.createElement("header", { className: "top0" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "row s", style: { gap: 12 }, onClick: onHome }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0, textAlign: "start" } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 18 } }, settings.labName), /* @__PURE__ */ React.createElement("span", { className: "m" }, settings.hours)))));
@@ -3397,6 +3698,7 @@ function Basket({ price, rx, onDrop }) {
   return /* @__PURE__ */ React.createElement("div", { className: "bsk" }, /* @__PURE__ */ React.createElement("b", { className: "t2" }, price.lines.length ? "حجزك" : rx ? "حجزك" : "اختار فحوصاتك"), rx && /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", null, "الروشتة"), /* @__PURE__ */ React.createElement("b", null, "مرفقة")), price.lines.map((i) => /* @__PURE__ */ React.createElement("div", { className: "sum", key: i.id + i.name }, /* @__PURE__ */ React.createElement("span", null, lineName(i)), /* @__PURE__ */ React.createElement("span", { className: "row s", style: { gap: 6, flex: "none" } }, /* @__PURE__ */ React.createElement("b", null, i.price, " ₪"), onDrop && !i.isOffer && !i.isPackage && /* @__PURE__ */ React.createElement("button", { "aria-label": "إزالة " + lineName(i), onClick: () => onDrop(i.id) }, "✕")))), price.lines.length > 0 && price.subtotal > price.total && /* @__PURE__ */ React.createElement("div", { className: "sum", style: { color: "var(--ok)" } }, /* @__PURE__ */ React.createElement("span", null, "خصم ", price.discountPct, "%"), /* @__PURE__ */ React.createElement("b", null, "‎−" + (price.subtotal - price.total) + " ₪")), !price.lines.length && !rx && /* @__PURE__ */ React.createElement("p", { className: "m" }, "كل فحص بتختاره بيظهر هون مع السعر والخصم."));
 }
 const PATIENT_NAV = [["home", "الرئيسية", "home"], ["tests", "الفحوصات", "lab"], ["offers", "العروض", "tag"], ["result", "نتيجتي", "doc"], ["ask", "استفسار", "msg"]];
+const accNav = (acct) => ["acc", acct && acct.p ? acct.p.name.split(" ")[0].slice(0, 12) : "دخول", "user", 0, "ac"];
 const fixSettings = (s) => {
   const o = { ...DEFAULT_SETTINGS, ...s };
   if (/^\s*الدوام:?\s*[8٨]\s*صباحاً\s*[–—-]\s*[8٨]\s*مساءً\s*$/.test(o.hours || "")) o.hours = HOURS_TEXT;
@@ -3417,7 +3719,7 @@ const urlCode = (() => {
   }
 })();
 function App() {
-  const [page, setPage] = useState(urlCode ? "result" : "home");
+  const [page, setPage] = useState(urlCode ? "result" : saveToken ? "acc" : "home");
   const [staffAuthed, setStaffAuthed] = useState(false);
   const [staffRole, setStaffRole] = useState(null);
   const [tests, setTests] = useState(() => readCache("tests", DEFAULT_TESTS));
@@ -3527,8 +3829,46 @@ function App() {
   const [inv, setInv] = useState(null);
   const [points, setPoints] = useState(null);
   const codeRef = React.useRef("");
+  const [acct, setAcct] = useState(void 0);
+  const [pend, setPend] = useState(saveToken);
+  const [accTab, setAccTab] = useState("");
+  const loadAcct = useCallback(async () => {
+    const id = window.patientAuth ? window.patientAuth.current() : "";
+    if (!id) return setAcct(null);
+    try {
+      const [p, list] = await withTimeout(Promise.all([window.patientAuth.profile(), window.patientAuth.bookings()]), 25e3, "القراءة");
+      if (window.patientAuth.current() !== id) return;
+      setAcct({ uid: id, p, list });
+      if (p) setD((d) => ({ ...d, name: d.name || p.name, phone: d.phone || p.phone }));
+    } catch (e) {
+      console.error("account", e);
+      if (window.patientAuth.current() === id) setAcct((a) => a && a.uid === id && !a.err ? a : { uid: id, err: true });
+    }
+  }, []);
+  useEffect(() => {
+    let un = () => {
+    }, live = true;
+    try {
+      un = window.patientAuth.watch((u) => {
+        if (!live) return;
+        if (u) loadAcct();
+        else setAcct(null);
+      });
+    } catch (e) {
+      setAcct(null);
+    }
+    return () => {
+      live = false;
+      un();
+    };
+  }, []);
+  useEffect(() => {
+    if (page === "acc" && acct && acct.uid) loadAcct();
+  }, [page]);
+  const signed = !!(acct && acct.p), cur = signed ? (nextOf(acct.list) || {}).code || "" : mine;
   const go = (p, c) => {
     setErr("");
+    setAccTab(p === "acc" ? c || "" : "");
     setCode(p === "result" ? c || "" : "");
     if (p !== "ask") setAsk(null);
     if (p === "book") setStep(1);
@@ -3590,9 +3930,10 @@ function App() {
       ...followUpOf(p.chosen, d.date),
       reminded: false,
       status: "booked",
+      ...signed ? { acct: acct.p.user } : {},
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    if (!await sset("bookings:" + c, booking)) {
+    if (!await sset("bookings:" + c, booking, signed ? acct.uid : "")) {
       setSaving(false);
       return setErr(SEND_ERR);
     }
@@ -3600,9 +3941,10 @@ function App() {
     notifyStaff("booking", c);
     if (!rec) sset("points:" + phone, { phone, name: booking.name, points: 0, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
     setSaving(false);
-    setMine(c);
+    if (signed) loadAcct();
+    else setMine(c);
     setDone(booking);
-    setD(blankDraft());
+    setD({ ...blankDraft(), ...signed ? { name: acct.p.name, phone: acct.p.phone } : {} });
     setPoints(null);
     go("done");
   };
@@ -3636,13 +3978,14 @@ function App() {
   } }, /* @__PURE__ */ React.createElement("span", { className: "row" }, /* @__PURE__ */ React.createElement("span", null, "كمّل الحجز"), sum))) : null;
   const wide = page === "tests" || page === "offers" || page === "book", inStaff = page === "staff";
   const P = {
-    home: () => /* @__PURE__ */ React.createElement(HomePage, { go, mine, setMine, onAsk, settings }),
+    home: () => /* @__PURE__ */ React.createElement(HomePage, { key: cur, go, mine: cur, setMine, onAsk, settings, acct }),
     tests: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "الفحوصات والأسعار" }), /* @__PURE__ */ React.createElement("p", { className: "m" }, "اختار فحوصاتك، والتطبيق بيقلك كم ضايلك لخصم ", DISCOUNT_PCT, "%."), /* @__PURE__ */ React.createElement(Picker, { tests, draft, setDraft })),
     offers: () => /* @__PURE__ */ React.createElement(OffersPage, { offers, packages, tests, draft, setDraft }),
-    result: () => /* @__PURE__ */ React.createElement(ResultPage, { code, mine, setMine, onAsk, onInvoice: setInv }),
+    result: () => /* @__PURE__ */ React.createElement(ResultPage, { key: signed ? 1 : 0, code, mine: cur, setMine, onAsk, onInvoice: setInv, go, acct: signed ? acct : null, reload: loadAcct }),
+    acc: () => /* @__PURE__ */ React.createElement(AccountPage, { key: acct && acct.uid || "", acct, reload: loadAcct, go, mine, setMine, onAsk, settings, pend, setPend, first: accTab }),
     ask: () => /* @__PURE__ */ React.createElement(AskPage, { key: ask ? ask.m : "", start: ask }),
     book: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: ["شو بدك تفحص؟", "متى بناسبك؟", "راجع وأكّد"][step - 1], onBack: back }), /* @__PURE__ */ React.createElement(BookPage, { step, draft, setDraft, setErr, tests, offers, packages, price, points, settings })),
-    done: () => /* @__PURE__ */ React.createElement(DonePage, { b: done, go, onInvoice: () => setInv(done) }),
+    done: () => /* @__PURE__ */ React.createElement(DonePage, { b: done, go, onInvoice: () => setInv(done), acct: signed }),
     staff: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "دخول الموظفين", onBack: () => go("home") }), /* @__PURE__ */ React.createElement("div", { className: "old" }, /* @__PURE__ */ React.createElement(StaffLogin, { onAuth: (role) => {
       setStaffRole(role);
       setStaffAuthed(true);
@@ -3653,7 +3996,7 @@ function App() {
     setStaffAuthed(false);
     setStaffRole(null);
     go("home");
-  }, onTestsSaved: handleTestsSaved, onOffersSaved: handleOffersSaved, onPackagesSaved: handlePackagesSaved, onSettingsSaved: handleSettingsSaved }) : /* @__PURE__ */ React.createElement("div", { className: "clip" }, /* @__PURE__ */ React.createElement("main", { className: "view p-" + page + (wide ? " wide " : " ") + (foot && n && page !== "book" ? "f2" : "") + (price.chosen.length && !price.redeemed && (page === "tests" || page === "book" && step === 1) ? " db" : "") }, P[page]()), /* @__PURE__ */ React.createElement(Dock, { foot, empty: page !== "book" && !n, nav: inStaff ? null : PATIENT_NAV, only: page === "book", cur: page, onNav: (k) => go(k) })), inv && /* @__PURE__ */ React.createElement(InvoiceSheet, { b: inv, onClose: () => setInv(null) })));
+  }, onTestsSaved: handleTestsSaved, onOffersSaved: handleOffersSaved, onPackagesSaved: handlePackagesSaved, onSettingsSaved: handleSettingsSaved }) : /* @__PURE__ */ React.createElement("div", { className: "clip" }, /* @__PURE__ */ React.createElement("main", { className: "view p-" + page + (page === "acc" && signed ? " acin" : "") + (wide ? " wide " : " ") + (foot && n && page !== "book" ? "f2" : "") + (price.chosen.length && !price.redeemed && (page === "tests" || page === "book" && step === 1) ? " db" : "") }, P[page]()), /* @__PURE__ */ React.createElement(Dock, { foot, empty: page !== "book" && !n, nav: inStaff ? null : [...PATIENT_NAV, accNav(acct)], only: page === "book", cur: page, onNav: (k) => go(k) })), inv && /* @__PURE__ */ React.createElement(InvoiceSheet, { b: inv, onClose: () => setInv(null) })));
 }
 
 var __root = ReactDOM.createRoot(document.getElementById("root"));
