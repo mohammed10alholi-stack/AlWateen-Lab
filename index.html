@@ -176,6 +176,54 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15p
 @media(max-width:350px){.of .art{width:104px;height:104px}}
 .tn{display:flex;flex-direction:column;min-width:0}.tn .en{direction:ltr;text-align:right;font-size:13.5px;line-height:1.35;color:var(--mut);font-weight:500;unicode-bidi:isolate}
 .wrap .chip{text-align:start;padding:6px 15px}
+
+.dbar{display:flex;flex-direction:column;gap:6px;padding:0 2px 10px;font-size:14.5px;color:var(--ink)}
+.dbar>i{display:block;height:6px;border-radius:6px;background:var(--c-100);overflow:hidden}
+.dbar>i>i{display:block;height:100%;border-radius:6px;background:var(--gold);transition:width .3s}
+.dbar.ok{color:var(--ok)}.dbar.ok>i>i{background:var(--ok)}
+.view.db{padding-bottom:calc(env(safe-area-inset-bottom) + 146px)}.view.f2.db{padding-bottom:calc(env(safe-area-inset-bottom) + 222px)}
+
+.plw{display:flex;flex-direction:column;gap:12px}
+.pls{position:sticky;top:env(safe-area-inset-top);z-index:20;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:8px 0 10px;margin-top:-8px}
+.plh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:18px;font-weight:700;padding:10px 0 8px;color:var(--pri)}.plh .m{font-weight:500}
+.pl{border-top:1px solid var(--line)}.pl.on{border:1px solid var(--inb);border-radius:var(--r);margin:6px 0;padding:0 10px;background:var(--soft)}.pl.on+.pl{border-top-color:transparent}
+.plr{display:flex;align-items:center;gap:10px;min-height:62px}
+.plr>button{flex:1;min-width:0;min-height:62px;display:flex;align-items:center;gap:10px;text-align:start;font-size:15.5px;color:var(--ink)}
+.plr .ar{color:var(--inb);display:flex;transition:transform .2s}.plr .ar svg{width:18px;height:18px}.pl.on .ar{transform:rotate(-90deg)}
+.plp{flex:none;display:flex;align-items:center;gap:6px;color:var(--mut)}
+.plp input{width:68px;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-align:center;font-size:17px;font-weight:700;color:var(--ink)}.plp input:focus{border-color:var(--hi)}
+.pl.ed .plp input{border-color:var(--gold);background:#fff8e2}
+.pld{display:flex;flex-direction:column;gap:12px;padding:4px 0 14px}
+.plsv{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 69px);z-index:25;background:var(--bg);margin:0 -18px;padding:12px 18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;text-align:center}
+.plr>button{padding:6px 0}
+
+.top0,.bsk,.nav.desk,.foot.empty{display:none}
+.cols,.cols>div{display:contents}.o1{order:1}.o2{order:2}.o3{order:3}
+.p-home>*{order:0}
+@media(min-width:900px){
+.mob{display:none}
+.top0{display:block;position:fixed;top:0;left:0;right:0;height:84px;background:var(--bg);border-bottom:1px solid var(--line);z-index:29}
+.top0>div{max-width:1160px;height:100%;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between}.top0 .lg{height:56px}
+.dock{display:contents}
+.nav,.nav.desk{position:fixed;top:0;height:84px;left:max(24px,calc(50% - 556px));z-index:30;display:flex;align-items:center;gap:4px;padding:0;border:0!important}
+.nav button{flex-direction:row;height:46px;padding:0 15px;gap:8px;font-size:15.5px;border-radius:23px;color:var(--ink)}.nav button:hover{background:var(--soft)}.nav button[aria-current]{background:var(--soft)}.nav em{position:static}
+.view,.view.f2,.view.db,.view.f2.db{max-width:688px;padding:120px 24px 56px;gap:18px}
+.view.p-home{max-width:1160px}.view.wide,.view.wide.f2,.view.wide.db,.view.wide.f2.db{max-width:1160px;padding-left:404px}.view.p-st{max-width:1160px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px;align-items:start}.cols>div{display:flex;flex-direction:column;gap:18px}
+.p-home .t1{font-size:42px!important}.p-home .big{min-height:236px;padding:38px;border-radius:26px}.p-home .big .col>:first-child{font-size:32px!important}.p-home .big .col>:last-child{font-size:18px!important}.p-home .big svg.i{width:92px;height:92px;stroke-width:1.1}
+.foot,.foot.empty{display:flex;flex-direction:column;gap:14px;position:fixed;top:120px;left:max(24px,calc(50% - 556px));width:348px;max-height:calc(100vh - 150px);background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:20px;z-index:20}
+.foot .dbar{padding:0}.bsk{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}.bsk .sum button{width:30px;height:30px;border-radius:50%;color:var(--mut)}.bsk .sum button:hover{background:var(--soft)}
+.chips{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
+.p-tests .list,.p-book .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.ofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0;padding:0}
+.sheet{align-items:center}.sheet>div{border-radius:22px;padding:24px}
+.p-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.p-st>*{grid-column:1/-1}.s-bookings>.card.bk,.s-inquiries>.card,.s-customers>.card,.s-reminders>.card{grid-column:auto}
+.s-more .list,.s-more>.btn{max-width:640px}
+.s-tests .plw section>.pl{break-inside:avoid}.s-tests .plw section{columns:2;column-gap:32px}.s-tests .plh{column-span:all}
+.pls{top:84px}.plsv{bottom:0;margin:0}
+.toast{bottom:28px}
+.list>button:hover,.btn.o:hover,.chip:not(.on):hover{background:var(--soft)}
+}
 </style>
 </head>
 <body>
@@ -1396,6 +1444,9 @@ const payLabelOf = (s, id) => {
   return m ? m.label : "";
 };
 const DISCOUNT_PCT = 10;
+const FULL_SHARE = 12;
+const SHARE = { chemistry: 3, fluids: 3, other: 3, hematology: 4, hormones: 6, immunology: 6, viruses: 6, cultures: 6, tumor: 6 };
+const shareOf = (list) => list.reduce((s, t) => s + (SHARE[t.category || (DEFAULT_TESTS.find((d) => d.id === t.id) || {}).category] || SHARE.other), 0);
 const POINTS_DIVISOR = 3;
 const REDEEM_THRESHOLD = 100;
 const REDEEM_DISCOUNT = 30;
@@ -1789,7 +1840,7 @@ function newTestId() {
 }
 function calcTotals(selectedTests, redeem) {
   const subtotal = selectedTests.reduce((s, t) => s + Number(t.price || 0), 0);
-  const discountPct = redeem ? REDEEM_DISCOUNT : selectedTests.length >= 2 ? DISCOUNT_PCT : 0;
+  const discountPct = redeem ? REDEEM_DISCOUNT : shareOf(selectedTests) >= FULL_SHARE ? DISCOUNT_PCT : 0;
   const discountVal = Math.round(subtotal * discountPct / 100);
   const total = subtotal - discountVal;
   return { subtotal, discountPct, discountVal, total, redeemed: !!redeem };
@@ -1816,124 +1867,6 @@ const STATUS_COLORS = {
   emerald: "bg-emerald-100 text-emerald-700",
   rose: "bg-rose-100 text-rose-600"
 };
-function TestsManager({ tests, onSaved }) {
-  const [rows, setRows] = useState(() => tests.map((t) => __spreadValues({}, t)));
-  const [saving, setSaving] = useState(false);
-  const [done, setDone] = useState(false);
-  const [err, setErr] = useState("");
-  const update = (i, field, val) => setRows(rows.map((r, idx) => idx === i ? __spreadProps(__spreadValues({}, r), { [field]: val }) : r));
-  const remove = (i) => setRows(rows.filter((_, idx) => idx !== i));
-  const add = () => setRows([...rows, { id: newTestId(), name: "", price: "", category: "chemistry", note: "", desc: "", repeatDays: 0 }]);
-  const save = async () => {
-    setErr("");
-    const clean = rows.filter((r) => r.name.trim()).map((r) => ({
-      id: r.id,
-      name: r.name.trim(),
-      price: Number(r.price) || 0,
-      category: r.category || "other",
-      note: (r.note || "").trim(),
-      desc: (r.desc || "").trim(),
-      repeatDays: Number(r.repeatDays) || 0
-    }));
-    if (clean.length === 0) {
-      setErr("أضف فحصاً واحداً على الأقل باسم صحيح.");
-      return;
-    }
-    setSaving(true);
-    let ok = false;
-    try {
-      ok = await ssetVerify("config:tests", clean);
-    } finally {
-      setSaving(false);
-    }
-    if (!ok) {
-      setErr(SAVE_ERR);
-      return;
-    }
-    setDone(true);
-    onSaved(clean);
-    setTimeout(() => setDone(false), 2e3);
-  };
-  const selCls = "rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-800 outline-none focus:border-teal-500";
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: "mb-3 text-sm text-slate-500" }, "عدّل الاسم والسعر والقسم وأضف ملاحظة (مثل: صيام). اضغط حفظ لتطبيق التغييرات على المرضى."), /* @__PURE__ */ React.createElement("div", { className: "space-y-2.5" }, rows.map((r, i) => {
-    var _a;
-    return /* @__PURE__ */ React.createElement("div", { key: r.id, className: "rounded-xl border border-slate-100 bg-white p-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        value: r.name,
-        onChange: (e) => update(i, "name", e.target.value),
-        placeholder: "اسم الفحص",
-        className: "flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      "button",
-      {
-        onClick: () => remove(i),
-        className: "rounded-lg bg-red-50 p-2 text-red-500 hover:bg-red-100",
-        title: "حذف"
-      },
-      /* @__PURE__ */ React.createElement(Trash2, { className: "h-4 w-4" })
-    )), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex gap-2" }, /* @__PURE__ */ React.createElement(
-      "select",
-      {
-        value: r.category || "other",
-        onChange: (e) => update(i, "category", e.target.value),
-        className: selCls + " flex-1"
-      },
-      CATEGORIES.map((c) => /* @__PURE__ */ React.createElement("option", { key: c.id, value: c.id }, c.label))
-    ), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1" }, /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "number",
-        value: r.price,
-        onChange: (e) => update(i, "price", e.target.value),
-        placeholder: "₪",
-        className: "w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-center text-sm text-slate-800 outline-none focus:border-teal-500"
-      }
-    ), /* @__PURE__ */ React.createElement("span", { className: "text-sm text-slate-400" }, "₪"))), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        value: r.note || "",
-        onChange: (e) => update(i, "note", e.target.value),
-        placeholder: "ملاحظة التحضير (اختياري): مثل صيام 8–12 ساعة",
-        className: "mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-      }
-    ), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        value: r.desc || "",
-        onChange: (e) => update(i, "desc", e.target.value),
-        placeholder: "وصف (اختياري): مثل جاهز خلال ٢٤ ساعة",
-        className: "mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:bg-white"
-      }
-    ), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "تذكير بالإعادة بعد:"), /* @__PURE__ */ React.createElement(
-      "input",
-      {
-        type: "number",
-        value: (_a = r.repeatDays) != null ? _a : 0,
-        onChange: (e) => update(i, "repeatDays", e.target.value),
-        className: "w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-center text-sm text-slate-800 outline-none focus:border-teal-500"
-      }
-    ), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-slate-400" }, "يوم (0 = بدون)")));
-  })), /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: add,
-      className: "mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-300 py-2.5 text-sm font-bold text-teal-600 hover:bg-teal-50"
-    },
-    /* @__PURE__ */ React.createElement(Plus, { className: "h-4 w-4" }),
-    " إضافة فحص جديد"
-  ), err && /* @__PURE__ */ React.createElement("p", { className: "mt-3 text-sm font-semibold text-red-600" }, err), /* @__PURE__ */ React.createElement(
-    "button",
-    {
-      onClick: save,
-      disabled: saving,
-      className: "mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-3 font-bold text-white hover:bg-teal-700 disabled:opacity-60"
-    },
-    /* @__PURE__ */ React.createElement(Save, { className: "h-4 w-4" }),
-    done ? "تم الحفظ ✓" : saving ? "جارٍ الحفظ..." : "حفظ الفحوصات"
-  ));
-}
 function SettingsManager({ onSaved }) {
   const settings = useSettings();
   const [d, setD] = useState(__spreadProps(__spreadValues({}, settings), {
@@ -2725,6 +2658,13 @@ function UploadBox({ title, sub, value, onChange, onError }) {
   } }));
 }
 const has = (list, id) => list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+function DiscBar({ price }) {
+  if (!price.chosen.length || price.redeemed) return null;
+  const left = FULL_SHARE - shareOf(price.chosen), ok = left <= 0;
+  const a = Math.ceil(left / 6), b = Math.ceil(left / 3);
+  const more = b === 1 ? "فحص واحد" : a === 1 ? "فحص أو فحصين" : "فحصين أو 3";
+  return /* @__PURE__ */ React.createElement("div", { className: "dbar " + (ok ? "ok" : ""), role: "status" }, /* @__PURE__ */ React.createElement("span", null, ok ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, "نزلك خصم ", DISCOUNT_PCT, "%"), "، وفّرت ", price.discountVal, " ₪") : /* @__PURE__ */ React.createElement(React.Fragment, null, "ضيف ", /* @__PURE__ */ React.createElement("b", null, more), " كمان وبينزلك خصم ", DISCOUNT_PCT, "%")), /* @__PURE__ */ React.createElement("i", null, /* @__PURE__ */ React.createElement("i", { style: { width: Math.min(100, Math.round((1 - left / FULL_SHARE) * 100)) + "%" } })));
+}
 function Picker({ tests, offers, packages, draft, setDraft, extras }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
@@ -2830,10 +2770,10 @@ function HomePage({ go, mine, setMine, onAsk, settings }) {
     };
   }, [mine]);
   const ended = b && (b.status === "cancelled" || b.status === "ready");
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "row s", style: { gap: 14 } }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 1 } }, /* @__PURE__ */ React.createElement("span", { className: "b", style: { fontSize: 20, fontWeight: 700 } }, settings.labName), /* @__PURE__ */ React.createElement("span", { className: "m" }, settings.hours))), /* @__PURE__ */ React.createElement("h1", { className: "t1", style: { fontSize: 29 } }, "بماذا نساعدك اليوم؟"), /* @__PURE__ */ React.createElement("button", { className: "big", onClick: () => go("book") }, /* @__PURE__ */ React.createElement("span", { className: "col" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 21, fontWeight: 700 } }, "اضغط هنا لبدء الحجز"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, opacity: 0.88 } }, "اختر الفحص، ثم الموعد، ثم أكّد")), /* @__PURE__ */ React.createElement(Ic, { k: "cal" })), mine && wait && /* @__PURE__ */ React.createElement("div", { className: "sk" }), mine && b && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "فحصك الحالي"), /* @__PURE__ */ React.createElement("span", { className: "m ltr" }, b.code)), /* @__PURE__ */ React.createElement(Quote, { b, onChange: setB, onAsk }), /* @__PURE__ */ React.createElement(Track, { b }), b.status === "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("result", b.code) }, "افتح النتيجة"), b.status !== "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => go("result", b.code) }, "تفاصيل الحجز"), ended && /* @__PURE__ */ React.createElement("button", { className: "lnk", onClick: () => {
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "row s mob", style: { gap: 14 } }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 1 } }, /* @__PURE__ */ React.createElement("span", { className: "b", style: { fontSize: 20, fontWeight: 700 } }, settings.labName), /* @__PURE__ */ React.createElement("span", { className: "m" }, settings.hours))), /* @__PURE__ */ React.createElement("div", { className: "cols" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { className: "t1", style: { fontSize: 29 } }, "بماذا نساعدك اليوم؟"), /* @__PURE__ */ React.createElement("button", { className: "big", onClick: () => go("book") }, /* @__PURE__ */ React.createElement("span", { className: "col" }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 21, fontWeight: 700 } }, "اضغط هنا لبدء الحجز"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 14, opacity: 0.88 } }, "اختر الفحص، ثم الموعد، ثم أكّد")), /* @__PURE__ */ React.createElement(Ic, { k: "cal" })), mine && wait && /* @__PURE__ */ React.createElement("div", { className: "sk" }), mine && b && /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "فحصك الحالي"), /* @__PURE__ */ React.createElement("span", { className: "m ltr" }, b.code)), /* @__PURE__ */ React.createElement(Quote, { b, onChange: setB, onAsk }), /* @__PURE__ */ React.createElement(Track, { b }), b.status === "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => go("result", b.code) }, "افتح النتيجة"), b.status !== "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => go("result", b.code) }, "تفاصيل الحجز"), ended && /* @__PURE__ */ React.createElement("button", { className: "lnk", onClick: () => {
     setMine("");
     setB(null);
-  } }, "إخفاء من الرئيسية")), /* @__PURE__ */ React.createElement("div", { className: "card" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "استعلم عن نتيجتك"), /* @__PURE__ */ React.createElement(CodeForm, { onGo: (v) => go("result", v) })), /* @__PURE__ */ React.createElement("div", { className: "note" }, /* @__PURE__ */ React.createElement(Ic, { k: "home" }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, "سحب منزلي مجاني"), " داخل دير البلح، من المعسكر إلى البلد")), /* @__PURE__ */ React.createElement("div", { className: "col", style: { gap: 0, borderTop: "1px solid var(--line)", paddingTop: 8 } }, settings.phones.map((p) => /* @__PURE__ */ React.createElement("a", { key: p, className: "ct", href: "tel:" + p }, /* @__PURE__ */ React.createElement(Ic, { k: "tel" }), /* @__PURE__ */ React.createElement("span", { className: "ltr" }, p))), /* @__PURE__ */ React.createElement("div", { className: "ct" }, /* @__PURE__ */ React.createElement(Ic, { k: "pin" }), /* @__PURE__ */ React.createElement("span", null, settings.address)), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { alignSelf: "center", marginTop: 6 }, onClick: () => go("staff") }, "دخول الموظفين")));
+  } }, "إخفاء من الرئيسية")), /* @__PURE__ */ React.createElement("div", { className: "note o2" }, /* @__PURE__ */ React.createElement(Ic, { k: "home" }), /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, "سحب منزلي مجاني"), " داخل دير البلح، من المعسكر إلى البلد"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "card o1" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "استعلم عن نتيجتك"), /* @__PURE__ */ React.createElement(CodeForm, { onGo: (v) => go("result", v) })), /* @__PURE__ */ React.createElement("div", { className: "col o3", style: { gap: 0, borderTop: "1px solid var(--line)", paddingTop: 8 } }, settings.phones.map((p) => /* @__PURE__ */ React.createElement("a", { key: p, className: "ct", href: "tel:" + p }, /* @__PURE__ */ React.createElement(Ic, { k: "tel" }), /* @__PURE__ */ React.createElement("span", { className: "ltr" }, p))), /* @__PURE__ */ React.createElement("div", { className: "ct" }, /* @__PURE__ */ React.createElement(Ic, { k: "pin" }), /* @__PURE__ */ React.createElement("span", null, settings.address)), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { alignSelf: "center", marginTop: 6 }, onClick: () => go("staff") }, "دخول الموظفين")))));
 }
 function OffersPage({ offers, packages, tests, draft, setDraft }) {
   const live = (l) => (l || []).filter((o) => o.active !== false && (o.testIds || []).length);
@@ -3045,6 +2985,97 @@ function TestChooser({ b, tests, onDone, onClose }) {
   const n = plain(q), list = tests.filter((t) => ids.includes(t.id) || !n || plain(t.name + " " + bi(t.name, t.id)).includes(n));
   const c = quoteChanges(b, ids, tests);
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("b", null, needsPrice(b) ? "اختر الفحوصات من الروشتة" : "عدّل الفحوصات"), /* @__PURE__ */ React.createElement("input", { className: "in", "aria-label": "ابحث عن فحص", placeholder: "ابحث عن فحص", value: q, onChange: (e) => setQ(e.target.value) }), /* @__PURE__ */ React.createElement("div", { className: "wrap" }, list.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, className: "chip " + (ids.includes(t.id) ? "on" : ""), "aria-pressed": ids.includes(t.id), onClick: () => setIds(has(ids, t.id)) }, bi(t.name, t.id))), !list.length && /* @__PURE__ */ React.createElement("span", { className: "m" }, "ما في فحص بهذا الاسم")), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !c.tests.length, onClick: () => onDone(c) }, "اعتمد الفحوصات", c.tests.length ? " — " + c.total + " ₪" : ""), onClose && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: onClose }, "رجوع بدون تعديل"));
+}
+let unsaved = false;
+const cleanTest = (r) => ({ id: r.id, name: String(r.name || "").trim(), price: Number(latin(r.price)) || 0, category: r.category || "other", note: (r.note || "").trim(), desc: (r.desc || "").trim(), repeatDays: Number(latin(r.repeatDays)) || 0 });
+function PriceList({ tests, onSaved }) {
+  const [rows, setRows] = useState(() => tests.map((t) => ({ ...t })));
+  const [base, setBase] = useState(() => tests.map(cleanTest));
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("all");
+  const [open, setOpen] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState("");
+  const timer = React.useRef(0);
+  const was = {};
+  base.forEach((t) => was[t.id] = JSON.stringify(t));
+  const isNew = (r) => !was[r.id], blank = (r) => isNew(r) && !String(r.name || "").trim();
+  const edited = (r) => !blank(r) && was[r.id] !== JSON.stringify(cleanTest(r));
+  const n = rows.filter(edited).length + base.filter((t) => !rows.some((r) => r.id === t.id)).length;
+  useEffect(() => {
+    unsaved = n > 0;
+    return () => {
+      unsaved = false;
+    };
+  }, [n]);
+  const set = (id, f2, v) => {
+    setErr("");
+    setDone(false);
+    setRows((l) => l.map((r) => r.id === id ? { ...r, [f2]: v } : r));
+  };
+  const catOf = (r) => open.id === r.id ? open.cat : r.category || "other";
+  const f = plain(q), hit = (r) => open.id === r.id || !f || plain(r.name + " " + bi(r.name, r.id)).includes(f);
+  const secs = CATEGORIES.map((c) => ({ ...c, all: rows.filter((r) => catOf(r) === c.id) })).filter((c) => c.all.length);
+  const shown = secs.filter((c) => f || cat === "all" || cat === c.id).map((c) => ({ ...c, rows: c.all.filter(hit) })).filter((c) => c.rows.length);
+  const add = () => {
+    const r = { id: newTestId(), name: "", price: "", category: cat === "all" ? "chemistry" : cat, note: "", desc: "", repeatDays: 0 };
+    setQ("");
+    setDone(false);
+    setRows([r, ...rows.filter((x) => !blank(x))]);
+    setOpen({ id: r.id, cat: r.category });
+    setCat(r.category);
+    window.scrollTo(0, 0);
+  };
+  const del = (r) => {
+    if (!blank(r) && !window.confirm("حذف «" + bi(r.name, r.id) + "» من القائمة؟")) return;
+    setDone(false);
+    setRows(rows.filter((x) => x.id !== r.id));
+    setOpen({});
+  };
+  const save = async () => {
+    const l = rows.filter((r) => !blank(r)), bad = l.find((r) => !String(r.name || "").trim()) || l.find((r) => latin(r.price).trim() === "" || !(Number(latin(r.price)) >= 0));
+    if (!l.length) return setErr("أضف فحصاً واحداً على الأقل.");
+    if (bad) {
+      setQ("");
+      setCat("all");
+      setOpen({ id: bad.id, cat: bad.category || "other" });
+      return setErr(String(bad.name || "").trim() ? "السعر ناقص أو غلط: " + bi(bad.name, bad.id) : "في فحص بدون اسم. اكتب اسمه أو احذفه.");
+    }
+    const out = l.map(cleanTest);
+    setErr("");
+    setSaving(true);
+    let ok = false;
+    try {
+      ok = await ssetVerify("config:tests", out);
+    } finally {
+      setSaving(false);
+    }
+    if (!ok) return setErr(SAVE_ERR);
+    setBase(out);
+    setRows(out);
+    setOpen({});
+    setDone(true);
+    onSaved(out);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setDone(false), 2500);
+  };
+  const row = (r) => {
+    const on = open.id === r.id, sub = [r.note, r.desc].filter(Boolean).join("، ");
+    return /* @__PURE__ */ React.createElement("div", { key: r.id, className: "pl " + (on ? "on " : "") + (edited(r) ? "ed" : "") }, /* @__PURE__ */ React.createElement("div", { className: "plr" }, /* @__PURE__ */ React.createElement("button", { type: "button", "aria-expanded": on, onClick: () => setOpen(on ? {} : { id: r.id, cat: r.category || "other" }) }, /* @__PURE__ */ React.createElement("span", { className: "ar" }, /* @__PURE__ */ React.createElement(Ic, { k: "go" })), /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0, minWidth: 0 } }, r.name ? /* @__PURE__ */ React.createElement(TestName, { t: r }) : /* @__PURE__ */ React.createElement("span", { className: "m" }, "فحص جديد"), !on && sub && /* @__PURE__ */ React.createElement("span", { className: "m" }, sub))), /* @__PURE__ */ React.createElement("label", { className: "plp" }, /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", "aria-label": "سعر " + (r.name || "الفحص"), value: r.price, onFocus: (e) => e.target.select(), onChange: (e) => set(r.id, "price", latin(e.target.value).replace(/[^\d.]/g, "")) }), /* @__PURE__ */ React.createElement("span", null, "₪"))), on && /* @__PURE__ */ React.createElement("div", { className: "pld" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "اسم الفحص", /* @__PURE__ */ React.createElement("input", { className: "in", placeholder: "مثل: صورة دم كاملة (CBC)", value: r.name, onChange: (e) => set(r.id, "name", e.target.value) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "القسم", /* @__PURE__ */ React.createElement("select", { className: "in", value: r.category || "other", onChange: (e) => set(r.id, "category", e.target.value) }, CATEGORIES.map((c) => /* @__PURE__ */ React.createElement("option", { key: c.id, value: c.id }, c.label)))), /* @__PURE__ */ React.createElement("label", { className: "f" }, "التحضير قبل الفحص", /* @__PURE__ */ React.createElement("input", { className: "in", placeholder: "مثل: صيام 8–12 ساعة", value: r.note || "", onChange: (e) => set(r.id, "note", e.target.value) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "وصف للمريض", /* @__PURE__ */ React.createElement("input", { className: "in", placeholder: "مثل: جاهز خلال 30 دقيقة", value: r.desc || "", onChange: (e) => set(r.id, "desc", e.target.value) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "تذكير بالإعادة بعد كم يوم؟", /* @__PURE__ */ React.createElement("input", { className: "in", inputMode: "numeric", placeholder: "0", value: r.repeatDays || "", onChange: (e) => set(r.id, "repeatDays", latin(e.target.value).replace(/\D/g, "")) }), /* @__PURE__ */ React.createElement("span", { className: "m" }, "اتركه فاضي إذا ما بدك تذكير")), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o bad", onClick: () => del(r) }, "حذف الفحص"), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setOpen({}) }, "تم"))));
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "plw" }, /* @__PURE__ */ React.createElement("div", { className: "pls" }, /* @__PURE__ */ React.createElement("input", { className: "in", type: "search", "aria-label": "ابحث عن فحص", placeholder: "ابحث بالعربي أو الإنجليزي", value: q, onChange: (e) => {
+    setQ(e.target.value);
+    setOpen({});
+  } }), /* @__PURE__ */ React.createElement("div", { className: "chips" }, /* @__PURE__ */ React.createElement("button", { className: "chip " + (!f && cat === "all" ? "on" : ""), onClick: () => {
+    setQ("");
+    setCat("all");
+    setOpen({});
+  } }, "الكل ", rows.length), secs.map((c) => /* @__PURE__ */ React.createElement("button", { key: c.id, className: "chip " + (!f && cat === c.id ? "on" : ""), onClick: () => {
+    setQ("");
+    setCat(c.id);
+    setOpen({});
+  } }, c.label.replace("قسم ", ""), " ", c.all.length)))), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "غيّر السعر مباشرة، واضغط الاسم لباقي التفاصيل"), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { whiteSpace: "nowrap" }, onClick: add }, "+ فحص جديد")), shown.map((c) => /* @__PURE__ */ React.createElement("section", { key: c.id }, /* @__PURE__ */ React.createElement("h2", { className: "plh" }, /* @__PURE__ */ React.createElement("span", null, c.label.replace("قسم ", "")), /* @__PURE__ */ React.createElement("span", { className: "m" }, "خصم ", DISCOUNT_PCT, "% من ", FULL_SHARE / (SHARE[c.id] || SHARE.other) === 2 ? "فحصين" : FULL_SHARE / (SHARE[c.id] || SHARE.other) + " فحوصات")), c.rows.map(row))), !shown.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في فحص بهذا الاسم"), (n > 0 || done || err) && /* @__PURE__ */ React.createElement("div", { className: "plsv" }, err && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, err), n > 0 ? /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: saving, onClick: save }, saving ? "جارٍ الحفظ..." : "حفظ " + (n === 1 ? "تعديل واحد" : n === 2 ? "تعديلين" : n < 11 ? n + " تعديلات" : n + " تعديل")) : done && /* @__PURE__ */ React.createElement("p", { className: "ok b" }, "✓ تم الحفظ، والأسعار الجديدة ظهرت للمرضى")));
 }
 const NEXT_STEP = { booked: ["received", "استلمت العينة"], received: ["processing", "بدأ الفحص"] };
 function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatients, onTestsSaved, onOffersSaved, onPackagesSaved, onSettingsSaved }) {
@@ -3320,6 +3351,7 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
   const refresh = /* @__PURE__ */ React.createElement("button", { className: "sq", onClick: load, "aria-label": "تحديث" }, /* @__PURE__ */ React.createElement(Ic, { k: "sync", style: refreshing ? { animation: "spin .9s linear infinite" } : void 0 }));
   const SUB = { reminders: "التذكيرات", customers: "العملاء والنقاط", tests: "الفحوصات والأسعار", offers: "العروض", packages: "الباقات", settings: "الإعدادات" };
   const go = (t) => {
+    if (unsaved && !window.confirm("عندك تعديلات ما انحفظت. تطلع بدون حفظ؟")) return;
     setTab(t);
     window.scrollTo(0, 0);
   };
@@ -3345,18 +3377,24 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
 احجز موعدك أونلاين: ${siteUrl()}
 أو اتصل بنا: ${settings.phones[0]}` }), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => markReminded(b) }, "تم التذكير"))),
     customers: () => !customers.length ? /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في عملاء بعد") : customers.map((c) => /* @__PURE__ */ React.createElement("div", { className: "card", key: c.phone }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0 } }, /* @__PURE__ */ React.createElement("b", null, c.name || "بدون اسم"), /* @__PURE__ */ React.createElement("span", { className: "m ltr", style: { textAlign: "right" } }, c.phone)), /* @__PURE__ */ React.createElement("b", { style: { color: c.points >= REDEEM_THRESHOLD ? "var(--ok)" : "inherit", whiteSpace: "nowrap" } }, c.points, " نقطة")))),
-    tests: () => /* @__PURE__ */ React.createElement(Fresh, { key: "tests", load: reload.tests }, () => /* @__PURE__ */ React.createElement(TestsManager, { tests, onSaved: onTestsSaved })),
+    tests: () => /* @__PURE__ */ React.createElement(Fresh, { key: "tests", load: reload.tests }, () => /* @__PURE__ */ React.createElement(PriceList, { tests, onSaved: onTestsSaved })),
     offers: () => /* @__PURE__ */ React.createElement(Fresh, { key: "offers", load: reload.offers }, () => /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved })),
     packages: () => /* @__PURE__ */ React.createElement(Fresh, { key: "packages", load: reload.packages }, () => /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved })),
     settings: () => /* @__PURE__ */ React.createElement(Fresh, { key: "settings", load: reload.settings }, () => /* @__PURE__ */ React.createElement(SettingsManager, { onSaved: onSettingsSaved }))
   };
   const waiting = bookings.filter((b) => tabOf(b) === "active" && needsPrice(b)).length;
   const NAV = [["bookings", "الحجوزات", "cal", waiting], isManager && ["inquiries", "الاستفسارات", "msg"], isManager && ["stats", "الزيارات", "bars"], ["more", "المزيد", "more", dueReminders.length]].filter(Boolean);
-  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("main", { className: "view" }, SUB[tab] && /* @__PURE__ */ React.createElement(Head, { t: SUB[tab], onBack: () => go("more") }), pages[tab]()), /* @__PURE__ */ React.createElement(Dock, { nav: NAV, cur: SUB[tab] ? "more" : tab, onNav: go }), resultErr && /* @__PURE__ */ React.createElement("button", { className: "toast", onClick: () => setResultErr("") }, resultErr), wa && byCode(wa) && /* @__PURE__ */ React.createElement(WaSheet, { b: byCode(wa), onClose: () => setWa("") }), inv && byCode(inv) && /* @__PURE__ */ React.createElement(InvoiceSheet, { b: byCode(inv), onClose: () => setInv("") }), viewer && /* @__PURE__ */ React.createElement(Sheet, { className: "pic", onClose: () => setViewer(null) }, /* @__PURE__ */ React.createElement("img", { src: viewer, alt: "المرفق" }), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setViewer(null) }, "إغلاق")));
+  return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("main", { className: "view p-st s-" + tab }, SUB[tab] && /* @__PURE__ */ React.createElement(Head, { t: SUB[tab], onBack: () => go("more") }), pages[tab]()), /* @__PURE__ */ React.createElement(Dock, { nav: NAV, cur: SUB[tab] ? "more" : tab, onNav: go }), resultErr && /* @__PURE__ */ React.createElement("button", { className: "toast", onClick: () => setResultErr("") }, resultErr), wa && byCode(wa) && /* @__PURE__ */ React.createElement(WaSheet, { b: byCode(wa), onClose: () => setWa("") }), inv && byCode(inv) && /* @__PURE__ */ React.createElement(InvoiceSheet, { b: byCode(inv), onClose: () => setInv("") }), viewer && /* @__PURE__ */ React.createElement(Sheet, { className: "pic", onClose: () => setViewer(null) }, /* @__PURE__ */ React.createElement("img", { src: viewer, alt: "المرفق" }), /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setViewer(null) }, "إغلاق")));
 }
-function Dock({ foot, nav, cur, onNav }) {
+function Dock({ foot, empty, only, nav, cur, onNav }) {
   if (!foot && !nav) return null;
-  return /* @__PURE__ */ React.createElement("div", { className: "dock" }, foot && /* @__PURE__ */ React.createElement("div", { className: "foot" }, foot), nav && /* @__PURE__ */ React.createElement("nav", { className: "nav", "aria-label": "التنقل" }, nav.map(([k, l, i, n]) => /* @__PURE__ */ React.createElement("button", { key: k, "aria-current": k === cur ? "page" : void 0, onClick: () => onNav(k) }, /* @__PURE__ */ React.createElement(Ic, { k: i }), l, n > 0 && /* @__PURE__ */ React.createElement("em", null, n)))));
+  return /* @__PURE__ */ React.createElement("div", { className: "dock" }, foot && /* @__PURE__ */ React.createElement("div", { className: "foot" + (empty ? " empty" : "") }, foot), nav && /* @__PURE__ */ React.createElement("nav", { className: "nav" + (only ? " desk" : ""), "aria-label": "التنقل" }, nav.map(([k, l, i, n]) => /* @__PURE__ */ React.createElement("button", { key: k, "aria-current": k === cur ? "page" : void 0, onClick: () => onNav(k) }, /* @__PURE__ */ React.createElement(Ic, { k: i }), l, n > 0 && /* @__PURE__ */ React.createElement("em", null, n)))));
+}
+function Top({ settings, onHome }) {
+  return /* @__PURE__ */ React.createElement("header", { className: "top0" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("button", { className: "row s", style: { gap: 12 }, onClick: onHome }, /* @__PURE__ */ React.createElement(Logo, null), /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0, textAlign: "start" } }, /* @__PURE__ */ React.createElement("b", { style: { fontSize: 18 } }, settings.labName), /* @__PURE__ */ React.createElement("span", { className: "m" }, settings.hours)))));
+}
+function Basket({ price, rx, onDrop }) {
+  return /* @__PURE__ */ React.createElement("div", { className: "bsk" }, /* @__PURE__ */ React.createElement("b", { className: "t2" }, price.lines.length ? "حجزك" : rx ? "حجزك" : "اختار فحوصاتك"), rx && /* @__PURE__ */ React.createElement("div", { className: "sum" }, /* @__PURE__ */ React.createElement("span", null, "الروشتة"), /* @__PURE__ */ React.createElement("b", null, "مرفقة")), price.lines.map((i) => /* @__PURE__ */ React.createElement("div", { className: "sum", key: i.id + i.name }, /* @__PURE__ */ React.createElement("span", null, lineName(i)), /* @__PURE__ */ React.createElement("span", { className: "row s", style: { gap: 6, flex: "none" } }, /* @__PURE__ */ React.createElement("b", null, i.price, " ₪"), onDrop && !i.isOffer && !i.isPackage && /* @__PURE__ */ React.createElement("button", { "aria-label": "إزالة " + lineName(i), onClick: () => onDrop(i.id) }, "✕")))), price.lines.length > 0 && price.subtotal > price.total && /* @__PURE__ */ React.createElement("div", { className: "sum", style: { color: "var(--ok)" } }, /* @__PURE__ */ React.createElement("span", null, "خصم ", price.discountPct, "%"), /* @__PURE__ */ React.createElement("b", null, "‎−" + (price.subtotal - price.total) + " ₪")), !price.lines.length && !rx && /* @__PURE__ */ React.createElement("p", { className: "m" }, "كل فحص بتختاره بيظهر هون مع السعر والخصم."));
 }
 const PATIENT_NAV = [["home", "الرئيسية", "home"], ["tests", "الفحوصات", "lab"], ["offers", "العروض", "tag"], ["result", "نتيجتي", "doc"], ["ask", "استفسار", "msg"]];
 const fixSettings = (s) => {
@@ -3590,15 +3628,16 @@ function App() {
       window.scrollTo(0, 0);
     }
   };
+  const dropTest = (id) => setDraft({ ids: draft.ids.filter((x) => x !== id) });
   const n = price.lines.length, sum = /* @__PURE__ */ React.createElement("span", null, n ? price.total + " ₪" : "");
-  const foot = page === "book" ? /* @__PURE__ */ React.createElement(React.Fragment, null, err && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert", style: { paddingBottom: 8 } }, err), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: saving || step === 1 && !n && !draft.rx, onClick: next }, /* @__PURE__ */ React.createElement("span", { className: "row" }, /* @__PURE__ */ React.createElement("span", null, step === 3 ? saving ? "جارٍ الحجز..." : "أكّد الحجز" : "التالي"), sum))) : (page === "tests" || page === "offers") && n ? /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => {
+  const foot = page === "book" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Basket, { price, rx: draft.rx, onDrop: step === 1 ? dropTest : null }), err && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert", style: { paddingBottom: 8 } }, err), step === 1 && /* @__PURE__ */ React.createElement(DiscBar, { price }), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: saving || step === 1 && !n && !draft.rx, onClick: next }, /* @__PURE__ */ React.createElement("span", { className: "row" }, /* @__PURE__ */ React.createElement("span", null, step === 3 ? saving ? "جارٍ الحجز..." : "أكّد الحجز" : "التالي"), sum))) : page === "tests" || page === "offers" ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Basket, { price, rx: draft.rx, onDrop: dropTest }), page === "tests" && /* @__PURE__ */ React.createElement(DiscBar, { price }), /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: !n, onClick: () => {
     go("book");
     setStep(2);
-  } }, /* @__PURE__ */ React.createElement("span", { className: "row" }, /* @__PURE__ */ React.createElement("span", null, "كمّل الحجز"), sum)) : null;
-  const inStaff = page === "staff";
+  } }, /* @__PURE__ */ React.createElement("span", { className: "row" }, /* @__PURE__ */ React.createElement("span", null, "كمّل الحجز"), sum))) : null;
+  const wide = page === "tests" || page === "offers" || page === "book", inStaff = page === "staff";
   const P = {
     home: () => /* @__PURE__ */ React.createElement(HomePage, { go, mine, setMine, onAsk, settings }),
-    tests: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "الفحوصات والأسعار" }), /* @__PURE__ */ React.createElement("p", { className: "m" }, "عند اختيار فحصين أو أكثر بينزل خصم ", DISCOUNT_PCT, "%."), /* @__PURE__ */ React.createElement(Picker, { tests, draft, setDraft })),
+    tests: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "الفحوصات والأسعار" }), /* @__PURE__ */ React.createElement("p", { className: "m" }, "اختار فحوصاتك، والتطبيق بيقلك كم ضايلك لخصم ", DISCOUNT_PCT, "%."), /* @__PURE__ */ React.createElement(Picker, { tests, draft, setDraft })),
     offers: () => /* @__PURE__ */ React.createElement(OffersPage, { offers, packages, tests, draft, setDraft }),
     result: () => /* @__PURE__ */ React.createElement(ResultPage, { code, mine, setMine, onAsk, onInvoice: setInv }),
     ask: () => /* @__PURE__ */ React.createElement(AskPage, { key: ask ? ask.m : "", start: ask }),
@@ -3610,11 +3649,11 @@ function App() {
       window.scrollTo(0, 0);
     } })))
   };
-  return /* @__PURE__ */ React.createElement(SettingsContext.Provider, { value: settings }, /* @__PURE__ */ React.createElement("div", { dir: "rtl", className: "lab-root theme-" + settings.look }, /* @__PURE__ */ React.createElement("div", { className: "bar0" }), inStaff && staffAuthed ? /* @__PURE__ */ React.createElement(StaffPanel, { reload: { settings: loadSettings, tests: loadTests, offers: () => Promise.all([loadTests(), loadOffers()]), packages: () => Promise.all([loadTests(), loadPackages()]) }, role: staffRole, tests, offers, packages, onPatients: () => go("home"), onLogout: () => {
+  return /* @__PURE__ */ React.createElement(SettingsContext.Provider, { value: settings }, /* @__PURE__ */ React.createElement("div", { dir: "rtl", className: "lab-root theme-" + settings.look }, /* @__PURE__ */ React.createElement("div", { className: "bar0" }), /* @__PURE__ */ React.createElement(Top, { settings, onHome: () => go("home") }), inStaff && staffAuthed ? /* @__PURE__ */ React.createElement(StaffPanel, { reload: { settings: loadSettings, tests: loadTests, offers: () => Promise.all([loadTests(), loadOffers()]), packages: () => Promise.all([loadTests(), loadPackages()]) }, role: staffRole, tests, offers, packages, onPatients: () => go("home"), onLogout: () => {
     setStaffAuthed(false);
     setStaffRole(null);
     go("home");
-  }, onTestsSaved: handleTestsSaved, onOffersSaved: handleOffersSaved, onPackagesSaved: handlePackagesSaved, onSettingsSaved: handleSettingsSaved }) : /* @__PURE__ */ React.createElement("div", { className: "clip" }, /* @__PURE__ */ React.createElement("main", { className: "view " + (foot && page !== "book" ? "f2" : "") }, P[page]()), /* @__PURE__ */ React.createElement(Dock, { foot, nav: page === "book" || inStaff ? null : PATIENT_NAV, cur: page, onNav: (k) => go(k) })), inv && /* @__PURE__ */ React.createElement(InvoiceSheet, { b: inv, onClose: () => setInv(null) })));
+  }, onTestsSaved: handleTestsSaved, onOffersSaved: handleOffersSaved, onPackagesSaved: handlePackagesSaved, onSettingsSaved: handleSettingsSaved }) : /* @__PURE__ */ React.createElement("div", { className: "clip" }, /* @__PURE__ */ React.createElement("main", { className: "view p-" + page + (wide ? " wide " : " ") + (foot && n && page !== "book" ? "f2" : "") + (price.chosen.length && !price.redeemed && (page === "tests" || page === "book" && step === 1) ? " db" : "") }, P[page]()), /* @__PURE__ */ React.createElement(Dock, { foot, empty: page !== "book" && !n, nav: inStaff ? null : PATIENT_NAV, only: page === "book", cur: page, onNav: (k) => go(k) })), inv && /* @__PURE__ */ React.createElement(InvoiceSheet, { b: inv, onClose: () => setInv(null) })));
 }
 
 var __root = ReactDOM.createRoot(document.getElementById("root"));
