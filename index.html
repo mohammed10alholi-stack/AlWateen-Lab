@@ -131,6 +131,7 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15p
 .pk .top{position:relative;overflow:hidden;background:var(--a);color:#fff;margin:0 -18px;padding:18px 18px 18px 112px;min-height:98px;display:flex;align-items:center;font-size:14.5px}.pk .art{position:absolute;left:10px;top:50%;width:92px;height:92px;margin-top:-46px}
 .pk h3{font-size:20px;line-height:1.35;font-weight:700}
 .pk ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;font-size:15px;line-height:1.4}.pk li{display:flex;gap:7px;align-items:flex-start}.pk li svg.i{width:18px;height:18px;margin-top:2px;stroke-width:2.8;color:var(--a)}
+.pks{display:flex;flex-direction:column;gap:14px}.pk .more{align-self:flex-start;margin:-8px 0 -10px;color:var(--a);font-weight:600}.pk .row.end{margin-top:auto}.pk .ad.ask{flex:1;justify-content:center;background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--a)}.pkd ul{list-style:none;margin:0;padding:0 0 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:15px;line-height:1.4}.pkd summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:4px;color:var(--mut)}
 .pk .pr b{font-size:32px}.pk .pr s{color:var(--mut)}.pk .ad{background:var(--a);color:#fff}.pk .ad.on{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--a)}
 .done{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 160px)}.done>.lg{position:absolute;z-index:-1;height:430px;left:-68px;bottom:-60px;opacity:.085}.done .card{background:rgba(255,255,255,.8)}
 .clip{overflow-x:hidden;overflow-x:clip}
@@ -215,12 +216,12 @@ label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15p
 .foot .dbar{padding:0}.bsk{display:flex;flex-direction:column;gap:10px;overflow-y:auto;min-height:0}.bsk .sum button{width:30px;height:30px;border-radius:50%;color:var(--mut)}.bsk .sum button:hover{background:var(--soft)}
 .chips{flex-wrap:wrap;margin:0;padding:0;overflow:visible}
 .p-tests .list,.p-book .list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
-.ofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0;padding:0}
+.ofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;margin:0;padding:0}.pks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .sheet{align-items:center}.sheet>div{border-radius:22px;padding:24px}
 .p-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.p-st>*{grid-column:1/-1}.s-bookings>.card.bk,.s-inquiries>.card,.s-customers>.card,.s-reminders>.card{grid-column:auto}
 .s-more .list,.s-more>.btn{max-width:640px}
 .s-tests .plw section>.pl{break-inside:avoid}.s-tests .plw section{columns:2;column-gap:32px}.s-tests .plh{column-span:all}
-.pls{top:84px}.plsv{bottom:0;margin:0}
+.s-packages .plw{max-width:688px}.pls{top:84px}.plsv{bottom:0;margin:0}
 .toast{bottom:28px}
 .list>button:hover,.btn.o:hover,.chip:not(.on):hover{background:var(--soft)}
 }
@@ -1861,60 +1862,6 @@ function packBase(pkg, tests) {
 function packPrice(pkg) {
   return Math.max(0, Number(pkg.price) || 0);
 }
-function PackagesEditor({ packages, tests, onSaved }) {
-  const [rows, setRows] = useState(() => (packages || []).map((o) => __spreadValues({}, o)));
-  const [saving, setSaving] = useState(false);
-  const [done, setDone] = useState(false);
-  const [err, setErr] = useState("");
-  const update = (i, f, v) => setRows(rows.map((r, idx) => idx === i ? __spreadProps(__spreadValues({}, r), { [f]: v }) : r));
-  const toggleTest = (i, id) => setRows(rows.map((r, idx) => {
-    if (idx !== i) return r;
-    const has = (r.testIds || []).includes(id);
-    return __spreadProps(__spreadValues({}, r), { testIds: has ? r.testIds.filter((x) => x !== id) : [...r.testIds || [], id] });
-  }));
-  const remove = (i) => setRows(rows.filter((_, idx) => idx !== i));
-  const add = () => setRows([...rows, { id: newPackId(), name: "", sub: "", testIds: [], price: 0, color: OFFER_COLOR_KEYS[rows.length % OFFER_COLOR_KEYS.length], icon: "box", active: true }]);
-  const save = async () => {
-    setErr("");
-    const clean = rows.filter((r) => (r.name || "").trim()).map((r) => ({
-      id: r.id,
-      name: r.name.trim(),
-      sub: (r.sub || "").trim(),
-      testIds: r.testIds || [],
-      price: Number(r.price) || 0,
-      color: r.color || "teal",
-      icon: r.icon || "box",
-      active: r.active !== false
-    }));
-    if (rows.length > 0 && clean.length === 0) {
-      setErr("اكتب اسماً للباقة قبل الحفظ.");
-      return;
-    }
-    setSaving(true);
-    let ok = false;
-    try {
-      ok = await ssetVerify("config:packages", clean);
-    } finally {
-      setSaving(false);
-    }
-    if (!ok) {
-      setErr(SAVE_ERR);
-      return;
-    }
-    setDone(true);
-    if (typeof onSaved === "function") onSaved(clean);
-    setTimeout(() => setDone(false), 2500);
-  };
-  const selCls = "rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm text-slate-800 outline-none focus:border-teal-500";
-  return /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("p", { className: "mb-3 text-sm text-slate-500" }, "أنشئ باقة: اسم، اختر الفحوصات، وحدّد سعر الباقة الثابت. الباقة لا يشملها خصم الـ", DISCOUNT_PCT, "%."), /* @__PURE__ */ React.createElement("div", { className: "space-y-3" }, rows.map((r, i) => {
-    const base = packBase(r, tests);
-    const pal = OFFER_PALETTE[r.color] || OFFER_PALETTE.teal;
-    return /* @__PURE__ */ React.createElement("div", { key: r.id, className: "rounded-2xl border border-slate-200 bg-white p-3" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "h-8 w-8 shrink-0 rounded-lg", style: { backgroundImage: `linear-gradient(135deg, ${pal[0]}, ${pal[1]})` } }), /* @__PURE__ */ React.createElement("input", { value: r.name, onChange: (e) => update(i, "name", e.target.value), placeholder: "اسم الباقة (مثل: الباقة الأساسية)", className: "flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-teal-500" }), /* @__PURE__ */ React.createElement("button", { onClick: () => remove(i), className: "rounded-lg bg-red-50 p-2 text-red-500", title: "حذف" }, /* @__PURE__ */ React.createElement(Trash2, { className: "h-4 w-4" }))), /* @__PURE__ */ React.createElement("input", { value: r.sub || "", onChange: (e) => update(i, "sub", e.target.value), placeholder: "وصف قصير (اختياري)", className: "mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-teal-500" }), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex flex-wrap items-center gap-2" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-1" }, /* @__PURE__ */ React.createElement("span", { className: "text-xs font-semibold text-slate-500" }, "سعر الباقة:"), /* @__PURE__ */ React.createElement("input", { type: "number", value: r.price, onChange: (e) => update(i, "price", e.target.value), className: selCls + " w-24 text-center", placeholder: "₪" }), /* @__PURE__ */ React.createElement("span", { className: "text-sm text-slate-400" }, "₪")), /* @__PURE__ */ React.createElement("select", { value: r.color, onChange: (e) => update(i, "color", e.target.value), className: selCls }, OFFER_COLOR_KEYS.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, { rose: "وردي", violet: "بنفسجي", amber: "ذهبي", teal: "أخضر", sky: "أزرق", fuchsia: "فوشيا" }[c]))), /* @__PURE__ */ React.createElement("select", { value: r.icon, onChange: (e) => update(i, "icon", e.target.value), className: selCls }, PACK_ICON_KEYS.map((c) => /* @__PURE__ */ React.createElement("option", { key: c, value: c }, { box: "صندوق", layers: "طبقات", gem: "جوهرة", shield: "درع", drop: "قطرة", star: "نجمة", heart: "قلب" }[c])))), /* @__PURE__ */ React.createElement("div", { className: "mt-2 rounded-xl border border-slate-100 bg-slate-50 p-2" }, /* @__PURE__ */ React.createElement("p", { className: "mb-1 px-1 text-xs font-bold text-teal-700" }, "اختر فحوصات الباقة (", (r.testIds || []).length, ")"), /* @__PURE__ */ React.createElement("div", { className: "max-h-40 space-y-2 overflow-y-auto" }, groupByCategory(tests).map((g) => /* @__PURE__ */ React.createElement("div", { key: g.id }, /* @__PURE__ */ React.createElement("p", { className: "mb-1 px-1 text-[11px] font-bold text-slate-400" }, g.label), /* @__PURE__ */ React.createElement("div", { className: "flex flex-wrap gap-1.5" }, g.items.map((t) => {
-      const on = (r.testIds || []).includes(t.id);
-      return /* @__PURE__ */ React.createElement("button", { key: t.id, type: "button", onClick: () => toggleTest(i, t.id), className: "rounded-full px-2.5 py-1 text-xs font-semibold " + (on ? "bg-teal-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200") }, t.name);
-    })))))), /* @__PURE__ */ React.createElement("div", { className: "mt-2 flex items-center justify-between rounded-lg bg-teal-50 px-3 py-2 text-sm" }, /* @__PURE__ */ React.createElement("span", { className: "text-slate-500" }, "قيمة الفحوصات: ", /* @__PURE__ */ React.createElement("span", { className: "line-through" }, base, " ₪")), /* @__PURE__ */ React.createElement("span", { className: "font-extrabold text-teal-700" }, "سعر الباقة: ", packPrice(r), " ₪")));
-  })), /* @__PURE__ */ React.createElement("button", { onClick: add, className: "mt-3 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-teal-300 py-2.5 text-sm font-bold text-teal-600 hover:bg-teal-50" }, /* @__PURE__ */ React.createElement(Plus, { className: "h-4 w-4" }), " إضافة باقة جديدة"), err && /* @__PURE__ */ React.createElement("p", { className: "mt-3 text-sm font-semibold text-red-600" }, err), done && /* @__PURE__ */ React.createElement("p", { className: "mt-3 rounded-lg bg-emerald-50 p-2 text-center text-sm font-bold text-emerald-700" }, "✓ تم حفظ الباقات بنجاح"), /* @__PURE__ */ React.createElement("button", { onClick: save, disabled: saving, className: "mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 py-3 font-bold text-white hover:bg-teal-700 disabled:opacity-60" }, saving ? "جارٍ الحفظ..." : done ? "✓ تم الحفظ" : "حفظ الباقات"));
-}
 function groupByCategory(list) {
   return CATEGORIES.map((c) => __spreadProps(__spreadValues({}, c), {
     items: list.filter((t) => (t.category || "other") === c.id)
@@ -2434,6 +2381,10 @@ const ART = {
   tag: '<path d="M12 58V18a6 6 0 0 1 6-6h40l50 50a7 7 0 0 1 0 10l-36 36a7 7 0 0 1-10 0z" fill="var(--b)"/><circle cx="36" cy="36" r="9" fill="var(--a)"/>',
   box: '<path d="M60 8l46 24v54l-46 26-46-26V32z" fill="var(--b)"/><path d="M14 32l46 25 46-25M60 57v54" fill="none" stroke="var(--a)" stroke-width="6" stroke-linejoin="round"/>',
   layers: '<path d="M60 10l50 26-50 26L10 36z" fill="var(--b)"/><path d="M10 60l50 26 50-26M10 82l50 26 50-26" fill="none" stroke="var(--b)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>',
+  hair: '<path d="M8 84h104v24a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="var(--b)"/><path d="M34 100c0-34-6-52 4-84M60 100c0-40 2-58-2-92M86 100c0-32 8-48-2-78" fill="none" stroke="var(--b)" stroke-width="8" stroke-linecap="round"/><g fill="var(--a)"><ellipse cx="34" cy="100" rx="7" ry="9"/><ellipse cx="60" cy="100" rx="7" ry="9"/><ellipse cx="86" cy="100" rx="7" ry="9"/></g>',
+  scale: '<rect x="8" y="14" width="104" height="94" rx="20" fill="var(--b)"/><path d="M30 58a30 30 0 0 1 60 0z" fill="var(--a)"/><path d="M60 55l12-17" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M34 78h52M34 92h52" stroke="var(--a)" stroke-width="6" stroke-linecap="round"/>',
+  rings: '<g fill="none" stroke="var(--b)" stroke-width="10"><circle cx="42" cy="74" r="30"/><circle cx="78" cy="74" r="30"/></g><path d="M30 20h24l8 10-20 18-20-18z" fill="#fff"/>',
+  gym: '<path d="M36 60h48" stroke="var(--b)" stroke-width="12"/><g fill="var(--b)"><rect x="4" y="44" width="14" height="32" rx="6"/><rect x="20" y="26" width="20" height="68" rx="9"/><rect x="80" y="26" width="20" height="68" rx="9"/><rect x="102" y="44" width="14" height="32" rx="6"/></g>',
   gem: '<path d="M34 16h52l24 30-50 60L10 46z" fill="var(--b)"/><path d="M10 46h100M34 16l12 30 14 60 14-60 12-30" fill="none" stroke="var(--a)" stroke-width="5" stroke-linejoin="round"/>'
 };
 const Art = ({ k }) => /* @__PURE__ */ React.createElement("svg", { className: "art", viewBox: "0 0 120 120", "aria-hidden": "true", dangerouslySetInnerHTML: { __html: ART[k] || ART.tag } });
@@ -2511,6 +2462,21 @@ const prepOf = (l, sub) => {
   const fast = w.map((t) => t.note).filter((n) => FAST.test(n)).sort((a, b) => num(b) - num(a))[0];
   return uniq([FAST.test(sub || "") ? "" : fast, ...w.filter((t) => !FAST.test(t.note)).map((t) => shortName(t.name) + ": " + t.note)]).join("، ");
 };
+const PACKS = [
+  { id: "wp-s1", name: "الفحص الشامل 1", sub: "صيام 8 – 12 ساعة", price: 0, color: "rose", icon: "drop", active: true, items: ["صورة الدم الكاملة (CBC)", "سرعة الترسيب (ESR)", "سكر الدم (FBS / RBS)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)", "الكوليسترول النافع (HDL)", "الكوليسترول الضار (LDL)", "إنزيم الكبد (ALT)", "الكرياتينين (Creatinine)", "حمض اليوريك (Uric Acid)", "البروتين الكلي (Total Protein)", "تحليل البول (Urinalysis)"] },
+  { id: "wp-s2", name: "الفحص الشامل 2", sub: "صيام 8 – 12 ساعة", price: 0, color: "violet", icon: "layers", active: true, items: ["صورة الدم الكاملة (CBC)", "سرعة الترسيب (ESR)", "سكر الدم (FBS / RBS)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)", "الكوليسترول النافع (HDL)", "الكوليسترول الضار (LDL)", "إنزيم الكبد (ALT)", "الكرياتينين (Creatinine)", "حمض اليوريك (Uric Acid)", "البروتين الكلي (Total Protein)", "تحليل البول (Urinalysis)", "الغدة الدرقية (TSH)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)"] },
+  { id: "wp-s3", name: "الفحص الشامل 3", sub: "صيام 8 – 12 ساعة", price: 0, color: "fuchsia", icon: "shield", active: true, items: ["صورة الدم الكاملة (CBC)", "سرعة الترسيب (ESR)", "مخزون الحديد (Ferritin)", "عامل الروماتويد (RF)", "سكر الدم (FBS / RBS)", "السكر التراكمي (HbA1c)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)", "الكوليسترول النافع (HDL)", "الكوليسترول الضار (LDL)", "إنزيم الكبد (ALT)", "الكرياتينين (Creatinine)", "حمض اليوريك (Uric Acid)", "البروتين الكلي (Total Protein)", "إنزيم البنكرياس (Amylase)", "تحليل البول (Urinalysis)", "جرثومة المعدة (H. Pylori Ag)", "الغدة الدرقية (TSH)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)", "الكالسيوم (Calcium)", "المغنيسيوم (Mg)"] },
+  { id: "wp-gold", name: "الفحص الذهبي", sub: "صيام 8 – 12 ساعة", price: 0, color: "amber", icon: "gem", active: true, items: ["صورة الدم الكاملة (CBC)", "الحديد ومخزونه (Iron + Ferritin)", "سرعة الترسيب (ESR)", "سكر الدم (FBS / RBS)", "السكر التراكمي (HbA1c)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)", "الكوليسترول النافع (HDL)", "الكوليسترول الضار (LDL)", "الغدة الدرقية (TSH)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)", "إنزيمات الكبد (ALT + AST)", "إنزيم البنكرياس (Amylase)", "البروتين والألبومين (TP + Albumin)", "الكبد الوبائي (Hepatitis)", "الكرياتينين (Creatinine)", "حمض اليوريك (Uric Acid)", "أملاح الجسم (Electrolytes)", "الكالسيوم (Calcium)", "المغنيسيوم (Mg)", "الفوسفور (Phosphorus)", "الزنك (Zinc)", "تحليل البول (Urinalysis)", "إنزيم العضلات (CK)", "جرثومة المعدة (H. Pylori Ag)"] },
+  { id: "wp-sugar", name: "باقة السكري", sub: "صيام 8 – 12 ساعة", price: 0, color: "sky", icon: "atom", active: true, items: ["سكر الدم (FBS / RBS)", "السكر التراكمي (HbA1c)", "هرمون الإنسولين (Insulin)", "وظائف الكلى (KFT)", "تحليل البول (Urinalysis)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)"] },
+  { id: "wp-hair", name: "باقة تساقط الشعر", sub: "", price: 0, color: "rose", icon: "hair", active: true, items: ["صورة الدم الكاملة (CBC)", "مخزون الحديد (Ferritin)", "الغدة الدرقية (TSH)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)", "الزنك (Zinc)", "المغنيسيوم (Mg)"] },
+  { id: "wp-weight", name: "باقة الوزن والتمثيل الغذائي", sub: "صيام 8 – 12 ساعة، وعينة الكورتيزول بتنسحب الصبح", price: 0, color: "teal", icon: "scale", active: true, items: ["صورة الدم الكاملة (CBC)", "الغدة الدرقية (TSH)", "الكورتيزول (Cortisol)", "مقاومة الإنسولين (HOMA-IR)", "السكر التراكمي (HbA1c)", "فيتامين د (Vitamin D3)"] },
+  { id: "wp-old", name: "باقة كبار السن", sub: "صيام 8 – 12 ساعة", price: 0, color: "violet", icon: "heart", active: true, items: ["صورة الدم الكاملة (CBC)", "سرعة الترسيب (ESR)", "عامل الروماتويد (RF)", "سكر الدم (FBS / RBS)", "السكر التراكمي (HbA1c)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)", "الكوليسترول النافع (HDL)", "الكوليسترول الضار (LDL)", "وظائف الكلى (KFT)", "الكالسيوم (Calcium)", "حمض اليوريك (Uric Acid)", "فيتامين ب12 (Vitamin B12)", "فيتامين د (Vitamin D3)", "حمض الفوليك (Folic Acid)", "تحليل البول (Urinalysis)"] },
+  { id: "wp-kids", name: "باقة الأطفال", sub: "", price: 0, color: "amber", icon: "star", active: true, items: ["صورة الدم الكاملة (CBC)", "مخزون الحديد (Ferritin)", "الكالسيوم (Calcium)", "الفوسفور (Phosphorus)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)", "السكر العشوائي (RBS)", "الغدة الدرقية (TSH)"] },
+  { id: "wp-wed", name: "باقة ما قبل الزواج", sub: "", price: 0, color: "fuchsia", icon: "rings", active: true, items: ["صورة الدم الكاملة (CBC)", "فحص الثلاسيميا (Thalassemia)", "الغدة الدرقية (TSH)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)", "حمض الفوليك (Folic Acid)", "التهاب الكبد ب (HBsAg)", "تحليل البول (Urinalysis)"] },
+  { id: "wp-gym", name: "باقة الرياضيين", sub: "صيام 8 – 12 ساعة", price: 0, color: "sky", icon: "gym", active: true, items: ["صورة الدم الكاملة (CBC)", "مخزون الحديد (Ferritin)", "الكوليسترول الكلي (Total Cholesterol)", "الدهون الثلاثية (TG)", "الكوليسترول النافع (HDL)", "الكوليسترول الضار (LDL)", "سكر الصائم (FBS)", "إنزيم الكبد (ALT)", "إنزيم الكبد (AST)", "الكرياتينين (Creatinine)", "إنزيم العضلات (CK)", "هرمون الذكورة (Testosterone)", "الغدة الدرقية (TSH)", "فيتامين د (Vitamin D3)", "فيتامين ب12 (Vitamin B12)"] }
+];
+const itemsOf = (o, tests) => (o.items || []).length ? o.items.map((name, i) => ({ id: "i" + i, name })) : (o.testIds || []).map((id) => tests.find((t) => t.id === id)).filter(Boolean);
+const testsTxt = (n) => n === 1 ? "فحص واحد" : n === 2 ? "فحصين" : n < 11 ? n + " فحوصات" : n + " فحص";
 const PAY_CASH = "cash";
 const HOME_CONTACT = (b) => b.contactPhone || b.phone;
 const tagged = (k, n) => String(n || "").trim().startsWith(k) ? n : k + ": " + n;
@@ -2518,12 +2484,12 @@ const blankDraft = () => ({ ids: [], offers: [], packs: [], name: "", phone: "",
 function priceDraft(d, tests, offers, packages, loyal) {
   const chosen = tests.filter((t2) => d.ids.includes(t2.id));
   const offs = (offers || []).filter((o) => d.offers.includes(o.id));
-  const packs = (packages || []).filter((p) => d.packs.includes(p.id));
+  const packs = (packages || []).filter((p) => d.packs.includes(p.id) && packPrice(p) > 0);
   const inner = (x) => uniq([FAST.test(x.sub || "") ? x.sub : "", prepOf((x.testIds || []).map((id) => tests.find((t2) => t2.id === id)).filter(Boolean), x.sub)]).join("، ");
   const t = calcTotals(chosen, false, loyal ? loyal.pct : 0);
   const extra = [
     ...offs.map((o) => ({ id: o.id, name: tagged("عرض", o.name), price: offerPrice(o, tests), note: inner(o), isOffer: true })),
-    ...packs.map((p) => ({ id: p.id, name: tagged("باقة", p.name), price: packPrice(p), note: inner(p), isPackage: true }))
+    ...packs.map((p) => ({ id: p.id, name: tagged("باقة", p.name), price: packPrice(p), note: inner(p), isPackage: true, items: itemsOf(p, tests).map((t2) => bi(t2.name, t2.id)) }))
   ];
   const sum = extra.reduce((a, x) => a + x.price, 0);
   return { ...t, loyal: loyal || null, chosen, lines: [...chosen.map((x) => ({ id: x.id, name: x.name, price: x.price, note: x.note || "" })), ...extra], subtotal: t.subtotal + sum, total: t.total + sum };
@@ -2829,7 +2795,7 @@ function Picker({ tests, offers, packages, draft, setDraft, extras }) {
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("input", { className: "in", "aria-label": "ابحث عن فحص", placeholder: "ابحث عن فحص", value: q, onChange: (e) => setQ(e.target.value) }), /* @__PURE__ */ React.createElement("div", { className: "chips" }, [{ id: "all", label: "الكل" }, ...cats].map((c) => /* @__PURE__ */ React.createElement("button", { key: c.id, type: "button", className: "chip " + (!n && cat === c.id ? "on" : ""), onClick: () => {
     setQ("");
     setCat(c.id);
-  } }, c.label.replace("قسم ", "")))), /* @__PURE__ */ React.createElement("div", { className: "list" }, extras && !n && (offers || []).filter((o) => draft.offers.includes(o.id)).map((o) => row(o.id, true, tagged("عرض", o.name), "", offerPrice(o, tests), () => setDraft({ offers: has(draft.offers, o.id) }))), extras && !n && (packages || []).filter((o) => draft.packs.includes(o.id)).map((o) => row(o.id, true, tagged("باقة", o.name), "", packPrice(o), () => setDraft({ packs: has(draft.packs, o.id) }))), list.map((t) => row(t.id, draft.ids.includes(t.id), /* @__PURE__ */ React.createElement(TestName, { t }), [t.note, t.desc].filter(Boolean).join("، "), t.price, () => setDraft({ ids: has(draft.ids, t.id) }))), !list.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في فحص بهذا الاسم")));
+  } }, c.label.replace("قسم ", "")))), /* @__PURE__ */ React.createElement("div", { className: "list" }, extras && !n && (offers || []).filter((o) => draft.offers.includes(o.id)).map((o) => row(o.id, true, tagged("عرض", o.name), "", offerPrice(o, tests), () => setDraft({ offers: has(draft.offers, o.id) }))), extras && !n && (packages || []).filter((o) => draft.packs.includes(o.id) && packPrice(o) > 0).map((o) => row(o.id, true, tagged("باقة", o.name), "", packPrice(o), () => setDraft({ packs: has(draft.packs, o.id) }))), list.map((t) => row(t.id, draft.ids.includes(t.id), /* @__PURE__ */ React.createElement(TestName, { t }), [t.note, t.desc].filter(Boolean).join("، "), t.price, () => setDraft({ ids: has(draft.ids, t.id) }))), !list.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في فحص بهذا الاسم")));
 }
 function codeIn(text) {
   const s = latin(text), m = /[?&]c(?:ode)?=(?:LAB-)?([A-Z0-9]{4,12})(?![A-Z0-9])/i.exec(s) || /\bLAB\s?[-–]\s?([A-Z0-9]{4,12})(?![A-Z0-9])/i.exec(s);
@@ -2932,8 +2898,13 @@ function HomePage({ go, mine, setMine, onAsk, settings, acct }) {
     setB(null);
   } }, "إخفاء من الرئيسية")), /* @__PURE__ */ React.createElement("div", { className: "note c o2 hs" }, /* @__PURE__ */ React.createElement("span", null, /* @__PURE__ */ React.createElement("b", null, "سحب منزلي مجاني"), " داخل دير البلح، من المعسكر إلى البلد"), /* @__PURE__ */ React.createElement(Ride, null))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "card o1" }, /* @__PURE__ */ React.createElement("span", { className: "t2" }, "استعلم عن نتيجتك"), /* @__PURE__ */ React.createElement(CodeForm, { onGo: (v) => go("result", v) })), /* @__PURE__ */ React.createElement("div", { className: "col o3", style: { gap: 0, borderTop: "1px solid var(--line)", paddingTop: 8 } }, settings.phones.map((p) => /* @__PURE__ */ React.createElement("a", { key: p, className: "ct", href: "tel:" + p }, /* @__PURE__ */ React.createElement(Ic, { k: "tel" }), /* @__PURE__ */ React.createElement("span", { className: "ltr" }, p))), /* @__PURE__ */ React.createElement("div", { className: "ct" }, /* @__PURE__ */ React.createElement(Ic, { k: "pin" }), /* @__PURE__ */ React.createElement("span", null, settings.address)), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { alignSelf: "center", marginTop: 6 }, onClick: () => go("staff") }, "دخول الموظفين")))));
 }
-function OffersPage({ offers, packages, tests, draft, setDraft }) {
-  const live = (l) => (l || []).filter((o) => o.active !== false && (o.testIds || []).length);
+function PackCard({ o, tests, style, on, add, tap, onPrice }) {
+  const [all, setAll] = useState(false);
+  const l = itemsOf(o, tests), base = (o.items || []).length ? 0 : packBase(o, tests), price = packPrice(o), long = l.length > 8, prep = (o.items || []).length ? o.sub : prepOf(l, o.sub);
+  return /* @__PURE__ */ React.createElement("article", { className: "pk " + (on ? "on" : ""), style }, /* @__PURE__ */ React.createElement("div", { className: "top" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 2 } }, /* @__PURE__ */ React.createElement("h3", null, o.name || "باقة"), /* @__PURE__ */ React.createElement("span", null, (o.items || []).length ? testsTxt(l.length) : o.sub || testsTxt(l.length) + " بسعر واحد")), /* @__PURE__ */ React.createElement(Art, { k: o.icon || "box" })), /* @__PURE__ */ React.createElement("ul", null, (long && !all ? l.slice(0, 6) : l).map((t) => /* @__PURE__ */ React.createElement("li", { key: t.id }, /* @__PURE__ */ React.createElement(Ic, { k: "ok" }), /* @__PURE__ */ React.createElement(TestName, { t, short: true })))), long && /* @__PURE__ */ React.createElement("button", { className: "lnk more", "aria-expanded": all, onClick: () => setAll(!all) }, all ? "اعرض أقل" : "شوف كل الفحوصات (" + l.length + ")"), prep && /* @__PURE__ */ React.createElement("p", { className: "m" }, prep), /* @__PURE__ */ React.createElement("div", { className: "row end" }, price > 0 ? /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("span", { className: "pr" }, /* @__PURE__ */ React.createElement("b", null, price), " ₪", " ", base > price && /* @__PURE__ */ React.createElement("s", null, base, " ₪")), add(on, tap)) : /* @__PURE__ */ React.createElement("button", { className: "ad ask", onClick: () => onPrice(o.name) }, "اسأل عن السعر")));
+}
+function OffersPage({ offers, packages, tests, draft, setDraft, onPrice }) {
+  const live = (l) => (l || []).filter((o) => o.active !== false && ((o.testIds || []).length || (o.items || []).length));
   const os = live(offers), ps = live(packages);
   const names = (o) => (o.testIds || []).map((id) => tests.find((t) => t.id === id)).filter(Boolean);
   const note = (o) => prepOf(names(o), o.sub);
@@ -2945,10 +2916,7 @@ function OffersPage({ offers, packages, tests, draft, setDraft }) {
   return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "العروض والباقات" }), !os.length && !ps.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في عروض حالياً. تابعنا، بننزّل عروض جديدة هون."), os.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "ofs" }, os.map((o) => {
     const base = offerBase(o, tests), price = offerPrice(o, tests), on = draft.offers.includes(o.id);
     return /* @__PURE__ */ React.createElement("article", { key: o.id, className: "of", style: { ...vars(o, "rose"), ...os.length === 1 ? { flexBasis: "100%" } : {} } }, /* @__PURE__ */ React.createElement(Art, { k: o.icon }), base > price && /* @__PURE__ */ React.createElement("span", { className: "sv" }, "وفّر ", base - price, " ₪"), /* @__PURE__ */ React.createElement("h2", null, o.name || "عرض"), /* @__PURE__ */ React.createElement("p", null, o.sub && /* @__PURE__ */ React.createElement(React.Fragment, null, o.sub, /* @__PURE__ */ React.createElement("br", null)), names(o).map((t) => bi(t.name, t.id)).join(" + "), note(o) && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("br", null), note(o))), /* @__PURE__ */ React.createElement("div", { className: "pr" }, /* @__PURE__ */ React.createElement("b", null, price), " ₪", " ", base > price && /* @__PURE__ */ React.createElement("s", null, base, " ₪")), add(on, () => setDraft({ offers: has(draft.offers, o.id) })));
-  })), ps.length > 0 && /* @__PURE__ */ React.createElement("h2", { className: "t2", style: { marginTop: 8, fontSize: 21 } }, "الباقات"), ps.map((o) => {
-    const base = packBase(o, tests), price = packPrice(o), on = draft.packs.includes(o.id), l = names(o);
-    return /* @__PURE__ */ React.createElement("article", { key: o.id, className: "pk " + (on ? "on" : ""), style: vars(o, "teal") }, /* @__PURE__ */ React.createElement("div", { className: "top" }, /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 2 } }, /* @__PURE__ */ React.createElement("h3", null, o.name || "باقة"), /* @__PURE__ */ React.createElement("span", null, o.sub || l.length + (l.length > 2 && l.length < 11 ? " فحوصات" : " فحص") + " بسعر واحد")), /* @__PURE__ */ React.createElement(Art, { k: o.icon || "box" })), /* @__PURE__ */ React.createElement("ul", null, l.map((t) => /* @__PURE__ */ React.createElement("li", { key: t.id }, /* @__PURE__ */ React.createElement(Ic, { k: "ok" }), /* @__PURE__ */ React.createElement(TestName, { t, short: true })))), note(o) && /* @__PURE__ */ React.createElement("p", { className: "m" }, note(o)), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "pr" }, /* @__PURE__ */ React.createElement("b", null, price), " ₪", " ", base > price && /* @__PURE__ */ React.createElement("s", null, base, " ₪")), add(on, () => setDraft({ packs: has(draft.packs, o.id) }))));
-  }), (os.length > 0 || ps.length > 0) && /* @__PURE__ */ React.createElement("p", { className: "m", style: { textAlign: "center" } }, "السعر نهائي، وما بينضاف عليه خصم الفحوصات."));
+  })), ps.length > 0 && /* @__PURE__ */ React.createElement("h2", { className: "t2", style: { marginTop: 8, fontSize: 21 } }, "الباقات"), /* @__PURE__ */ React.createElement("div", { className: "pks" }, ps.map((o) => /* @__PURE__ */ React.createElement(PackCard, { key: o.id, o, tests, style: vars(o, "teal"), on: draft.packs.includes(o.id), add, tap: () => setDraft({ packs: has(draft.packs, o.id) }), onPrice }))), (os.length > 0 || ps.length > 0) && /* @__PURE__ */ React.createElement("p", { className: "m", style: { textAlign: "center" } }, "السعر نهائي، وما بينضاف عليه خصم الفحوصات."));
 }
 const LAB_KEY = "5mbKts";
 const cardToken = (t) => (new RegExp("(?:c\\.html#|[?&]card=|^)" + LAB_KEY + "\\.([A-Za-z0-9]{8,24})(?![A-Za-z0-9])").exec(String(t || "").trim()) || [])[1] || "";
@@ -3524,6 +3492,72 @@ function PriceList({ tests, onSaved }) {
     setOpen({});
   } }, c.label.replace("قسم ", ""), " ", c.all.length)))), /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "غيّر السعر مباشرة، واضغط الاسم لباقي التفاصيل"), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { whiteSpace: "nowrap" }, onClick: add }, "+ فحص جديد")), shown.map((c) => /* @__PURE__ */ React.createElement("section", { key: c.id }, /* @__PURE__ */ React.createElement("h2", { className: "plh" }, /* @__PURE__ */ React.createElement("span", null, c.label.replace("قسم ", "")), /* @__PURE__ */ React.createElement("span", { className: "m" }, "خصم ", DISCOUNT_PCT, "% من ", FULL_SHARE / (SHARE[c.id] || SHARE.other) === 2 ? "فحصين" : FULL_SHARE / (SHARE[c.id] || SHARE.other) + " فحوصات")), c.rows.map(row))), !shown.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في فحص بهذا الاسم"), (n > 0 || done || err) && /* @__PURE__ */ React.createElement("div", { className: "plsv" }, err && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, err), n > 0 ? /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: saving, onClick: save }, saving ? "جارٍ الحفظ..." : "حفظ " + (n === 1 ? "تعديل واحد" : n === 2 ? "تعديلين" : n < 11 ? n + " تعديلات" : n + " تعديل")) : done && /* @__PURE__ */ React.createElement("p", { className: "ok b" }, "✓ تم الحفظ، والأسعار الجديدة ظهرت للمرضى")));
 }
+const PACK_COLORS = { rose: "وردي", violet: "بنفسجي", amber: "ذهبي", teal: "أخضر", sky: "أزرق", fuchsia: "فوشيا" };
+const PACK_ARTS = { drop: "قطرة", layers: "طبقات", shield: "درع", gem: "جوهرة", heart: "قلب", star: "نجمة", hair: "شعر", scale: "ميزان", rings: "خواتم", gym: "رياضة", atom: "ذرّة", box: "صندوق" };
+const packLines = (r) => String(r.text || "").split("\n").map((x) => x.trim()).filter(Boolean);
+const cleanPack = (r) => ({ id: r.id, name: String(r.name || "").trim(), sub: String(r.sub || "").trim(), price: Number(latin(r.price)) || 0, color: r.color || "teal", icon: r.icon || "box", active: r.active !== false, items: packLines(r) });
+function PackList({ packages, tests, onSaved }) {
+  const toRow = (o) => ({ ...o, price: Number(o.price) || "", text: itemsOf(o, tests).map((t) => t.name).join("\n") });
+  const [rows, setRows] = useState(() => packages.map(toRow));
+  const [base, setBase] = useState(() => JSON.stringify(packages.map(toRow).map(cleanPack)));
+  const [open, setOpen] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState("");
+  const real = rows.filter((r) => String(r.name || "").trim() || packLines(r).length || r.price), dirty = JSON.stringify(real.map(cleanPack)) !== base;
+  const noPrice = real.filter((r) => r.active !== false && !(Number(latin(r.price)) > 0)).length;
+  useEffect(() => {
+    unsaved = dirty;
+    return () => {
+      unsaved = false;
+    };
+  }, [dirty]);
+  const set = (id, f, v) => {
+    setErr("");
+    setDone(false);
+    setRows((l) => l.map((r) => r.id === id ? { ...r, [f]: v } : r));
+  };
+  const add = () => {
+    const id = newPackId();
+    setDone(false);
+    setRows([{ id, name: "", sub: "", price: "", color: "rose", icon: "box", active: true, text: "" }, ...real]);
+    setOpen(id);
+    window.scrollTo(0, 0);
+  };
+  const del = (r) => {
+    if (real.includes(r) && !window.confirm("حذف «" + (r.name || "الباقة") + "»؟")) return;
+    setDone(false);
+    setRows(rows.filter((x) => x.id !== r.id));
+  };
+  const save = async () => {
+    const bad = real.find((r) => !String(r.name || "").trim() || !packLines(r).length);
+    if (bad) {
+      setOpen(bad.id);
+      return setErr(String(bad.name || "").trim() ? "اكتب فحوصات «" + bad.name + "»" : "في باقة بدون اسم. اكتب اسمها أو احذفها.");
+    }
+    const out = real.map(cleanPack);
+    setErr("");
+    setSaving(true);
+    let ok = false;
+    try {
+      ok = await ssetVerify("config:packs2", out);
+    } finally {
+      setSaving(false);
+    }
+    if (!ok) return setErr(SAVE_ERR);
+    setBase(JSON.stringify(out));
+    setRows(out.map(toRow));
+    setOpen("");
+    setDone(true);
+    onSaved(out);
+  };
+  const pick = (r, f, l) => /* @__PURE__ */ React.createElement("select", { className: "in", value: r[f], onChange: (e) => set(r.id, f, e.target.value) }, Object.entries(l).map(([k, v]) => /* @__PURE__ */ React.createElement("option", { key: k, value: k }, v)));
+  const row = (r) => {
+    const on = open === r.id, off = r.active === false;
+    return /* @__PURE__ */ React.createElement("div", { key: r.id, className: "pl " + (on ? "on" : "") }, /* @__PURE__ */ React.createElement("div", { className: "plr" }, /* @__PURE__ */ React.createElement("button", { type: "button", "aria-expanded": on, onClick: () => setOpen(on ? "" : r.id) }, /* @__PURE__ */ React.createElement("span", { className: "ar" }, /* @__PURE__ */ React.createElement(Ic, { k: "go" })), /* @__PURE__ */ React.createElement("span", { className: "col", style: { gap: 0, minWidth: 0 } }, /* @__PURE__ */ React.createElement("span", null, r.name || "باقة جديدة"), /* @__PURE__ */ React.createElement("span", { className: "m" }, testsTxt(packLines(r).length), off ? "، مخفية عن المرضى" : ""))), /* @__PURE__ */ React.createElement("label", { className: "plp" }, /* @__PURE__ */ React.createElement("input", { inputMode: "decimal", "aria-label": "سعر " + (r.name || "الباقة"), placeholder: "—", value: r.price, onFocus: (e) => e.target.select(), onChange: (e) => set(r.id, "price", latin(e.target.value).replace(/[^\d.]/g, "")) }), /* @__PURE__ */ React.createElement("span", null, "₪"))), on && /* @__PURE__ */ React.createElement("div", { className: "pld" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "اسم الباقة", /* @__PURE__ */ React.createElement("input", { className: "in", value: r.name, onChange: (e) => set(r.id, "name", e.target.value) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "الفحوصات، كل فحص بسطر", /* @__PURE__ */ React.createElement("textarea", { className: "in", rows: Math.min(14, packLines(r).length + 2), placeholder: "صورة الدم الكاملة (CBC)\nالغدة الدرقية (TSH)", value: r.text, onChange: (e) => set(r.id, "text", e.target.value) })), /* @__PURE__ */ React.createElement("label", { className: "f" }, "التحضير قبل الفحص", /* @__PURE__ */ React.createElement("input", { className: "in", placeholder: "مثل: صيام 8 – 12 ساعة", value: r.sub || "", onChange: (e) => set(r.id, "sub", e.target.value) })), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("label", { className: "f" }, "اللون", pick(r, "color", PACK_COLORS)), /* @__PURE__ */ React.createElement("label", { className: "f" }, "الرسمة", pick(r, "icon", PACK_ARTS))), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => set(r.id, "active", off) }, off ? "أظهرها للمرضى" : "أخفيها عن المرضى"), /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o bad", onClick: () => del(r) }, "حذف الباقة"), /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setOpen("") }, "تم"))));
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "plw" }, /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "اكتب السعر مباشرة، واضغط الاسم لباقي التفاصيل"), /* @__PURE__ */ React.createElement("button", { className: "lnk", style: { whiteSpace: "nowrap" }, onClick: add }, "+ باقة جديدة")), noPrice > 0 && /* @__PURE__ */ React.createElement("div", { className: "note" }, /* @__PURE__ */ React.createElement("span", null, noPrice === 1 ? "في باقة بدون سعر، والمريض بيشوف" : noPrice === 2 ? "في باقتين بدون سعر، والمريض بيشوف" : "في " + noPrice + (noPrice < 11 ? " باقات" : " باقة") + " بدون سعر، والمريض بيشوف", " عندها «اسأل عن السعر» بدل زر الحجز.")), /* @__PURE__ */ React.createElement("section", null, rows.map(row)), !rows.length && /* @__PURE__ */ React.createElement("p", { className: "empty" }, "ما في باقات"), (dirty || done || err) && /* @__PURE__ */ React.createElement("div", { className: "plsv" }, err && /* @__PURE__ */ React.createElement("p", { className: "err", role: "alert" }, err), dirty ? /* @__PURE__ */ React.createElement("button", { className: "btn", disabled: saving, onClick: save }, saving ? "جارٍ الحفظ..." : "حفظ الباقات") : done && /* @__PURE__ */ React.createElement("p", { className: "ok b" }, "✓ تم الحفظ، والباقات ظهرت للمرضى")));
+}
 const NEXT_STEP = { booked: ["received", "استلمت العينة"], received: ["processing", "بدأ الفحص"] };
 function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatients, onTestsSaved, onOffersSaved, onPackagesSaved, onSettingsSaved }) {
   const settings = useSettings();
@@ -3769,7 +3803,7 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
       setEdit("");
       patchBooking(b, c);
       setWa(b.code);
-    } }) : /* @__PURE__ */ React.createElement(Lines, { items: linesOf(b), disc: discOf(b), label: discLabel(b), total: totalOf(b) }), rx && !empty && edit !== b.code && st === "booked" && b.paymentStatus !== "paid" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setEdit(b.code) }, "تعديل الفحوصات"), b.quoted && !b.priceOk && edit !== b.code && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => patchBooking(b, { priceOk: true, priceOkBy: "staff" }) }, "سجّل موافقته من واتساب"), isManager && /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "الدفع: ", b.paymentLabel || "عند الحضور")), isManager && (b.receipt || b.receiptRef) && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => openAttach(b, "receipt") }, fileBusy === b.code + ":receipt" ? "جارٍ الجلب..." : "عرض إشعار الدفع"), fileReady && fileReady.code === b.code + ":receipt" && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => openDataFile(fileReady.data, "receipt.pdf", false) }, "افتح ملف الإشعار (PDF)"), !empty && NEXT_STEP[st] && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setStatus(b, NEXT_STEP[st][0]) }, NEXT_STEP[st][1]), st === "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn wa", onClick: () => setWa(b.code) }, "أرسلها واتساب"), !empty && file && /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => openResult(b) }, fileBusy === b.code ? "جارٍ الجلب..." : "ملف النتيجة"), /* @__PURE__ */ React.createElement("button", { className: "btn o bad", onClick: () => window.confirm("حذف ملف النتيجة؟") && removeResult(b) }, "حذف الملف")), fileReady && fileReady.code === b.code && /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => openDataFile(fileReady.data, fileReady.name, false) }, "عرض"), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { minHeight: 52 }, onClick: () => openDataFile(fileReady.data, fileReady.name, true) }, "تنزيل")), !empty && !file && (st === "processing" || st === "ready") && /* @__PURE__ */ React.createElement("label", { className: "btn " + (st === "ready" ? "o" : "") }, up ? "جارٍ الرفع..." : "ارفع النتيجة", uploadInput(b)), !empty && !file && st === "processing" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setStatus(b, "ready") }, "جاهزة بدون رفع ملف"), !empty && !file && st !== "processing" && st !== "ready" && /* @__PURE__ */ React.createElement("label", { className: "btn o" }, up ? "جارٍ الرفع..." : "ارفع النتيجة مباشرة", uploadInput(b)), /* @__PURE__ */ React.createElement("div", { className: "g2" }, isManager && /* @__PURE__ */ React.createElement("button", { className: "btn o", disabled: empty, onClick: () => togglePaid(b) }, b.paymentStatus === "paid" ? "إلغاء الدفع" : "تأكيد الدفع"), st !== "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setWa(b.code) }, "واتساب"), /* @__PURE__ */ React.createElement("button", { className: "btn o", disabled: empty, onClick: () => setInv(b.code) }, "الفاتورة"), isManager && /* @__PURE__ */ React.createElement("button", { className: "btn o bad", onClick: () => cancelBooking(b) }, "إلغاء الطلب")));
+    } }) : /* @__PURE__ */ React.createElement(Lines, { items: linesOf(b), disc: discOf(b), label: discLabel(b), total: totalOf(b) }), linesOf(b).filter((x) => x.isPackage && (x.items || []).length).map((x) => /* @__PURE__ */ React.createElement("details", { key: x.id, className: "pkd" }, /* @__PURE__ */ React.createElement("summary", null, "فحوصات ", lineName(x).replace(/^باقة: /, ""), " (", x.items.length, ")"), /* @__PURE__ */ React.createElement("ul", null, x.items.map((name) => /* @__PURE__ */ React.createElement("li", { key: name }, /* @__PURE__ */ React.createElement(TestName, { t: { name } })))))), rx && !empty && edit !== b.code && st === "booked" && b.paymentStatus !== "paid" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setEdit(b.code) }, "تعديل الفحوصات"), b.quoted && !b.priceOk && edit !== b.code && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => patchBooking(b, { priceOk: true, priceOkBy: "staff" }) }, "سجّل موافقته من واتساب"), isManager && /* @__PURE__ */ React.createElement("div", { className: "row" }, /* @__PURE__ */ React.createElement("span", { className: "m" }, "الدفع: ", b.paymentLabel || "عند الحضور")), isManager && (b.receipt || b.receiptRef) && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => openAttach(b, "receipt") }, fileBusy === b.code + ":receipt" ? "جارٍ الجلب..." : "عرض إشعار الدفع"), fileReady && fileReady.code === b.code + ":receipt" && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => openDataFile(fileReady.data, "receipt.pdf", false) }, "افتح ملف الإشعار (PDF)"), !empty && NEXT_STEP[st] && /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => setStatus(b, NEXT_STEP[st][0]) }, NEXT_STEP[st][1]), st === "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn wa", onClick: () => setWa(b.code) }, "أرسلها واتساب"), !empty && file && /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => openResult(b) }, fileBusy === b.code ? "جارٍ الجلب..." : "ملف النتيجة"), /* @__PURE__ */ React.createElement("button", { className: "btn o bad", onClick: () => window.confirm("حذف ملف النتيجة؟") && removeResult(b) }, "حذف الملف")), fileReady && fileReady.code === b.code && /* @__PURE__ */ React.createElement("div", { className: "g2" }, /* @__PURE__ */ React.createElement("button", { className: "btn", onClick: () => openDataFile(fileReady.data, fileReady.name, false) }, "عرض"), /* @__PURE__ */ React.createElement("button", { className: "btn o", style: { minHeight: 52 }, onClick: () => openDataFile(fileReady.data, fileReady.name, true) }, "تنزيل")), !empty && !file && (st === "processing" || st === "ready") && /* @__PURE__ */ React.createElement("label", { className: "btn " + (st === "ready" ? "o" : "") }, up ? "جارٍ الرفع..." : "ارفع النتيجة", uploadInput(b)), !empty && !file && st === "processing" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setStatus(b, "ready") }, "جاهزة بدون رفع ملف"), !empty && !file && st !== "processing" && st !== "ready" && /* @__PURE__ */ React.createElement("label", { className: "btn o" }, up ? "جارٍ الرفع..." : "ارفع النتيجة مباشرة", uploadInput(b)), /* @__PURE__ */ React.createElement("div", { className: "g2" }, isManager && /* @__PURE__ */ React.createElement("button", { className: "btn o", disabled: empty, onClick: () => togglePaid(b) }, b.paymentStatus === "paid" ? "إلغاء الدفع" : "تأكيد الدفع"), st !== "ready" && /* @__PURE__ */ React.createElement("button", { className: "btn o", onClick: () => setWa(b.code) }, "واتساب"), /* @__PURE__ */ React.createElement("button", { className: "btn o", disabled: empty, onClick: () => setInv(b.code) }, "الفاتورة"), isManager && /* @__PURE__ */ React.createElement("button", { className: "btn o bad", onClick: () => cancelBooking(b) }, "إلغاء الطلب")));
   };
   const card = (b) => {
     const o = open === b.code, paid = b.paymentStatus === "paid", empty = needsPrice(b);
@@ -3821,7 +3855,7 @@ function StaffPanel({ reload, role, tests, offers, packages, onLogout, onPatient
     patients: () => /* @__PURE__ */ React.createElement(PatientsAdmin, { settings }),
     tests: () => /* @__PURE__ */ React.createElement(Fresh, { key: "tests", load: reload.tests }, () => /* @__PURE__ */ React.createElement(PriceList, { tests, onSaved: onTestsSaved })),
     offers: () => /* @__PURE__ */ React.createElement(Fresh, { key: "offers", load: reload.offers }, () => /* @__PURE__ */ React.createElement(OffersEditor, { offers, tests, onSaved: onOffersSaved })),
-    packages: () => /* @__PURE__ */ React.createElement(Fresh, { key: "packages", load: reload.packages }, () => /* @__PURE__ */ React.createElement(PackagesEditor, { packages, tests, onSaved: onPackagesSaved })),
+    packages: () => /* @__PURE__ */ React.createElement(Fresh, { key: "packages", load: reload.packages }, () => /* @__PURE__ */ React.createElement(PackList, { packages, tests, onSaved: onPackagesSaved })),
     settings: () => /* @__PURE__ */ React.createElement(Fresh, { key: "settings", load: reload.settings }, () => /* @__PURE__ */ React.createElement(SettingsManager, { onSaved: onSettingsSaved }))
   };
   const waiting = bookings.filter((b) => tabOf(b) === "active" && needsPrice(b)).length;
@@ -3865,7 +3899,7 @@ function App() {
   const [staffRole, setStaffRole] = useState(null);
   const [tests, setTests] = useState(() => readCache("tests", DEFAULT_TESTS));
   const [offers, setOffers] = useState(() => readCache("offers", DEFAULT_OFFERS));
-  const [packages, setPackages] = useState(() => readCache("packages", DEFAULT_PACKAGES));
+  const [packages, setPackages] = useState(() => readCache("packs2", DEFAULT_PACKAGES));
   const [settings, setSettings] = useState(() => fixSettings({}));
   const loadSettings = useCallback(async () => {
     const saved = await readCfg("config:settings");
@@ -3925,8 +3959,8 @@ function App() {
     setOffers(Array.isArray(newOffers) ? newOffers : []);
   }, []);
   const loadPackages = useCallback(async () => {
-    const saved = await readCfg("config:packages");
-    if (saved && Array.isArray(saved)) setPackages(saved);
+    const saved = await readCfg("config:packs2");
+    setPackages(Array.isArray(saved) ? saved : PACKS);
   }, []);
   const handlePackagesSaved = useCallback((newPacks) => {
     setPackages(Array.isArray(newPacks) ? newPacks : []);
@@ -3938,7 +3972,7 @@ function App() {
     if (offers !== DEFAULT_OFFERS) writeCache("offers", offers);
   }, [offers]);
   useEffect(() => {
-    if (packages !== DEFAULT_PACKAGES) writeCache("packages", packages);
+    if (packages !== DEFAULT_PACKAGES) writeCache("packs2", packages);
   }, [packages]);
   const cfgAt = React.useRef(0);
   const stopRef = React.useRef(() => {
@@ -4112,7 +4146,10 @@ function App() {
   const P = {
     home: () => /* @__PURE__ */ React.createElement(HomePage, { key: cur, go, mine: cur, setMine, onAsk, settings, acct }),
     tests: () => /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(Head, { t: "الفحوصات والأسعار" }), /* @__PURE__ */ React.createElement("p", { className: "m" }, "اختار فحوصاتك، والتطبيق بيقلك كم ضايلك لخصم ", DISCOUNT_PCT, "%."), /* @__PURE__ */ React.createElement(Picker, { tests, draft, setDraft })),
-    offers: () => /* @__PURE__ */ React.createElement(OffersPage, { offers, packages, tests, draft, setDraft }),
+    offers: () => /* @__PURE__ */ React.createElement(OffersPage, { offers, packages, tests, draft, setDraft, onPrice: (name) => {
+      go("ask");
+      setAsk({ n: signed ? acct.p.name : "", p: signed ? acct.p.phone : "", m: "قديش سعر " + name + "؟" });
+    } }),
     result: () => /* @__PURE__ */ React.createElement(ResultPage, { key: signed ? 1 : 0, code, mine: cur, setMine, onAsk, onInvoice: setInv, go, acct: signed ? acct : null, reload: loadAcct }),
     acc: () => /* @__PURE__ */ React.createElement(AccountPage, { key: acct && acct.uid || "", acct, reload: loadAcct, go, mine, setMine, onAsk, settings, pend, setPend, first: accTab, loy }),
     ask: () => /* @__PURE__ */ React.createElement(AskPage, { key: ask ? ask.m : "", start: ask }),
